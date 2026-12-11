@@ -43,6 +43,7 @@ input[type=number]{width:72px}
 #mic{font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#232a33;color:var(--mut);cursor:pointer}
 #mic.live{color:#06140e;background:var(--acc);border-color:var(--acc)}
 #heard{font-size:13px;color:var(--mut);min-height:18px}
+.b.p .mut,.b.w .mut{color:inherit;opacity:.75}
 .hide{display:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#232a33;border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none}
 .toast.on{opacity:1}
@@ -57,6 +58,7 @@ input[type=number]{width:72px}
   <nav id="nav">
     <button data-v="train" class="on">Train</button>
     <button data-v="plan">Plan &amp; weights</button>
+    <button data-v="guide">Guide</button>
     <button data-v="alarms">Alarms</button>
     <button data-v="log">History</button>
     <button data-v="settings">Settings</button>
@@ -71,6 +73,7 @@ input[type=number]{width:72px}
       <div class="row"><b>Choose today's workout</b><span class="sp"></span><span class="mut" id="suggest"></span></div>
       <div class="days" id="dayBtns" style="margin-top:10px"></div>
       <div class="row" style="margin-top:14px"><button class="b p" id="startBtn">Start workout</button><span class="mut">or say “start”</span></div>
+      <div class="row" style="margin-top:10px"><button class="b" id="calibBtn">Find my weights</button><span class="mut">or say “find my weights”. One test set per exercise for the chosen day.</span></div>
     </div>
 
     <div id="live" class="card hide">
@@ -88,6 +91,12 @@ input[type=number]{width:72px}
         <label class="mut">Reps done <input type="number" id="repsIn" min="0" max="50"></label>
         <button class="b p" id="doneBtn">Done (“done”)</button>
       </div>
+      <div class="row hide" id="rateRow">
+        <span class="mut" style="width:100%">How did that feel?</span>
+        <button class="b" data-rate="easy">Easy<br><span class="mut">4+ reps left</span></button>
+        <button class="b p" data-rate="good">Good<br><span class="mut">1–3 left</span></button>
+        <button class="b w" data-rate="hard">Hard<br><span class="mut">couldn't finish</span></button>
+      </div>
       <div class="row" style="margin-top:10px">
         <button class="b" id="pauseBtn">Pause</button>
         <button class="b" id="repeatBtn">Repeat cue</button>
@@ -101,7 +110,7 @@ input[type=number]{width:72px}
 
     <div class="card">
       <b>Voice commands</b>
-      <div class="mut" style="margin-top:6px">start · done (or “done 12”) · next · skip · rest · pause · resume · repeat · heavier / lighter · add time · what's next · end workout</div>
+      <div class="mut" style="margin-top:6px">start · find my weights · done (or “done 12”) · easy / good / hard · next · skip · rest · pause · resume · repeat · heavier / lighter · add time · what's next · end workout</div>
       <div class="mut" id="voiceSupport" style="margin-top:6px"></div>
       <div class="row" style="margin-top:10px"><button class="b" id="micTest">Check microphone</button><span class="mut" id="micDiag"></span></div>
       <ul class="mut" id="micList" style="margin:8px 0 0;padding-left:20px"></ul>
@@ -116,6 +125,43 @@ input[type=number]{width:72px}
       <p class="mut">Weights use your 5–40 lb dumbbells. The app suggests +5 lb when you hit the top of the rep range on every set, and never suggests more than 40 lb. At 40 lb it suggests slower reps or an extra set instead.</p>
     </div>
     <div id="planList"></div>
+  </section>
+
+  <!-- GUIDE -->
+  <section id="v-guide" class="hide">
+    <div class="card">
+      <b>Finding the right weight</b>
+      <p>The right weight is one where you finish the target reps with good form and feel you could do <b>1 to 3 more</b>. Lifters call this “reps in reserve”.</p>
+      <ol class="mut">
+        <li>Pick a day on the Train tab and tap <b>Find my weights</b>.</li>
+        <li>For each exercise, do one set of the reps shown, using the weight shown. Lower it with − first if you're unsure. Starting light is safer.</li>
+        <li>Rate the set out loud or with the buttons:
+          <ul><li><b>Easy</b>: you could have done 4 or more extra reps. Goes up 5 lb and you try again after a short rest.</li>
+          <li><b>Good</b>: 1 to 3 reps left. That weight is saved.</li>
+          <li><b>Hard</b>: you couldn't finish, or your form broke down. Drops 5 lb and you try again.</li></ul></li>
+        <li>Each exercise gets up to 4 tries, so you don't wear yourself out. Do one calibration per workout day, on different days.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>When to increase the weight</b>
+      <p>The app uses <b>double progression</b>. First you build reps at the same weight, then you add weight and the reps drop back down.</p>
+      <ul class="mut">
+        <li>You reach the <b>top of the rep range on every round</b>, for example 15, 15, 15. The weight goes up 5 lb next time.</li>
+        <li>You rate the exercise <b>Easy</b> after its last round and still hit at least the bottom of the range. The weight also goes up 5 lb.</li>
+        <li>You rate it <b>Hard</b> and miss the bottom of the range. The weight drops 5 lb so you can rebuild with good form.</li>
+        <li>Anything else, it stays the same. Aim to add one or two reps at that weight next time.</li>
+      </ul>
+      <p class="mut">A 5 lb jump is a big percentage on light exercises like raises and kickbacks. If 15 reps at 5 lb feels easy but 10 lb is too hard, stay at 5 lb and slow each rep down (3 seconds lowering) before moving up.</p>
+    </div>
+    <div class="card">
+      <b>When you max out at 40 lb</b>
+      <ul class="mut"><li>Slow the lowering to 3 to 4 seconds.</li><li>Pause for 1 second at the hardest point.</li><li>Add a 4th round in Settings.</li><li>Shorten the rests.</li><li>Use single-arm or single-leg versions.</li></ul>
+    </div>
+    <div class="card">
+      <b>Signs to go lighter</b> <span class="tag">general guidance, not medical advice</span>
+      <ul class="mut"><li>Joint pain (not muscle burn).</li><li>Swinging or using momentum to finish reps.</li><li>Your lower back rounds on rows, deadlifts or squats.</li><li>Your reps drop a lot from round 1 to round 3.</li></ul>
+      <p class="mut">Feeling worn down for a week or more? Do a lighter week at about 70% of your weights, then pick back up.</p>
+    </div>
   </section>
 
   <!-- ALARMS -->
@@ -278,6 +324,7 @@ function handleCommand(raw){
   $("heard").textContent="Heard: “"+raw.trim()+"”";
   const has=(...w)=>w.some(x=>new RegExp("\\b"+x+"\\b").test(t));
   if(!S.session){
+    if(has("find my weights","find my weight","calibrate","calibration","weight test")) return startCalib();
     if(has("start","begin","go","let's go")) return startWorkout();
     if(has("repeat","again")) return say(lastSaid);
     return;
@@ -287,11 +334,18 @@ function handleCommand(raw){
   if(has("resume","continue","unpause")) return pause(false);
   if(has("repeat","again","say that")) return say(lastSaid);
   if(has("what's next","what is next","whats next")) return sayNext();
+  const c=cur();
+  if(c&&(c.type==="rate"||c.type==="calib")){
+    if(has("too easy","easy","light","lighter than")) return rate("easy");
+    if(has("too hard","hard","heavy","couldn't","could not","failed")) return rate("hard");
+    if(has("good","just right","right","perfect","okay","ok")) return rate("good");
+    if(has("done","finished","complete")) return say("How did that feel? Easy, good, or hard?");
+  }
   if(has("heavier","weight up","increase")) return bumpW(1);
   if(has("lighter","weight down","decrease")) return bumpW(-1);
   if(has("add time","more time","extend")) return addTime(15);
   if(has("skip")) return skip();
-  if(has("rest")) return cur()&&cur().type==="set" ? completeSet() : skip();
+  if(has("rest")) return c&&c.type==="set" ? completeSet() : (c&&c.type==="rest"?null:skip());
   if(has("done","finished","complete","next","got it")){
     const m=t.match(/\b(\d{1,2})\b/)||t.match(new RegExp("\\b("+Object.keys(NUMS).join("|")+")\\b"));
     const n=m?(isNaN(+m[1])?NUMS[m[1]]:+m[1]):null;
@@ -309,6 +363,7 @@ function buildSteps(day){
       if(st.restPair>0) steps.push({type:"rest",secs:st.restPair,label:"Switch to "+pair[1].n});
       steps.push({type:"set",ex:pair[1],set:s,pair:pi});
       const last=s===st.sets, lastPair=pi===day.pairs.length-1;
+      if(last){ steps.push({type:"rate",ex:pair[0],pair:pi}); steps.push({type:"rate",ex:pair[1],pair:pi}) }
       if(!(last&&lastPair)){
         const secs=last?st.restBlock:st.restRound;
         if(secs>0) steps.push({type:"rest",secs,label:last?"Rest. Next pair coming up":"Rest before round "+(s+1)});
@@ -318,6 +373,33 @@ function buildSteps(day){
   return steps;
 }
 let selDay=null, timer=null;
+const isWork=t=>t==="set"||t==="calib";
+function calibTarget(ex){ return Math.round((ex.r[0]+ex.r[1])/2) }
+function startCalib(){
+  keepAwake(true);
+  const day=PROGRAM.find(d=>d.id===(selDay||nextDayId()));
+  const steps=[]; day.pairs.forEach((p,pi)=>p.forEach(ex=>steps.push({type:"calib",ex,pair:pi,tries:1})));
+  S.session={mode:"calib",day,steps,i:0,paused:false,left:0,log:[],ratings:{},found:{},start:Date.now()};
+  $("pick").classList.add("hide"); $("summary").classList.add("hide"); $("live").classList.remove("hide");
+  say("Let's find your weights for "+day.name.replace("·","")+". For each exercise, do one set, then tell me if it felt easy, good, or hard. Good means you had one to three reps left.");
+  setTimeout(()=>enterStep(true),7000);
+}
+function rate(r){
+  const s=S.session, st=cur(); if(!st) return;
+  if(st.type==="rate"){ s.ratings[st.ex.n]=r; s.i++; return enterStep(true) }
+  if(st.type!=="calib") return;
+  const ex=st.ex, w=wOf(ex), step=S.settings.step, lo=S.settings.minW, hi=S.settings.maxW;
+  const rest=S.settings.restRound||60;
+  const retry=nw=>{ setW(ex.n,nw); s.steps.splice(s.i+1,0,{type:"rest",secs:rest,label:"Rest, then try "+ex.n+" at "+nw+" pounds"},{type:"calib",ex,pair:st.pair,tries:st.tries+1}); s.i++; enterStep(true) };
+  const lock=(note)=>{ s.found[ex.n]={w:wOf(ex),note}; s.log.push({ex:ex.n,w:wOf(ex),reps:calibTarget(ex),target:ex.r,calib:r});
+    const more=s.steps.slice(s.i+1).some(x=>x.type==="calib");
+    if(more) s.steps.splice(s.i+1,0,{type:"rest",secs:rest,label:"Saved "+wOf(ex)+" pounds for "+ex.n+". Rest"});
+    s.i++; enterStep(true) };
+  if(r==="good") return lock("");
+  if(st.tries>=4) return lock(r==="easy"?"still easy after 4 tries, raise next time":"still hard after 4 tries, keep it light");
+  if(r==="easy"){ if(w+step>hi) return lock("easy at your heaviest dumbbell, slow the reps down"); return retry(w+step) }
+  if(r==="hard"){ if(w-step<lo) return lock("hard at your lightest dumbbell, do fewer reps or a simpler version"); return retry(w-step) }
+}
 const cur=()=>S.session&&S.session.steps[S.session.i];
 let wakeLock=null;
 async function keepAwake(on){ try{ if(on&&"wakeLock" in navigator){ wakeLock=await navigator.wakeLock.request("screen") } else if(!on&&wakeLock){ await wakeLock.release(); wakeLock=null } }catch(e){} }
@@ -325,7 +407,7 @@ document.addEventListener("visibilitychange",()=>{ if(S.session&&document.visibi
 function startWorkout(){
   keepAwake(true);
   const day=PROGRAM.find(d=>d.id===(selDay||nextDayId()));
-  S.session={day,steps:buildSteps(day),i:0,paused:false,left:0,log:[],start:Date.now()};
+  S.session={mode:"workout",day,steps:buildSteps(day),i:0,paused:false,left:0,log:[],ratings:{},start:Date.now()};
   $("pick").classList.add("hide"); $("summary").classList.add("hide"); $("live").classList.remove("hide");
   say("Starting "+day.name.replace("·","")+". "+day.pairs.length+" supersets, "+S.settings.sets+" rounds each.");
   setTimeout(()=>enterStep(true),2500);
@@ -334,6 +416,8 @@ function enterStep(speak=true){
   const st=cur(); if(!st) return finish();
   clearInterval(timer);
   if(st.type==="rest"){ S.session.left=st.secs; tick(); timer=setInterval(()=>{ if(!S.session.paused){ S.session.left--; tick() } },1000); if(speak) say(st.label+". "+st.secs+" seconds.") }
+  else if(st.type==="rate"){ if(speak) say("How did "+st.ex.n+" feel overall? Easy, good, or hard?") }
+  else if(st.type==="calib"){ if(speak) say((st.tries>1?"Try again. ":"")+st.ex.n+". "+wOf(st.ex)+" pounds, "+calibTarget(st.ex)+" reps. "+(st.tries>1?"":st.ex.c+" ")+"Then tell me easy, good, or hard.") }
   else if(speak){ const w=wOf(st.ex); say(st.ex.n+". Set "+st.set+" of "+S.settings.sets+". "+w+" pounds, "+st.ex.r[0]+" to "+st.ex.r[1]+" reps. "+st.ex.c+" Say done when finished.") }
   render();
 }
@@ -353,53 +437,68 @@ function completeSet(reps){
 function skip(){ if(!S.session) return; S.session.i++; enterStep(true) }
 function addTime(n){ const st=cur(); if(st&&st.type==="rest"){ S.session.left+=n; say("Added "+n+" seconds"); render() } }
 function pause(p){ if(!S.session) return; S.session.paused=p; say(p?"Paused. Say resume when ready.":"Resuming."); render() }
-function bumpW(dir){ const st=cur(); const ex=st&&st.type==="set"?st.ex:nextSetStep()?.ex; if(!ex) return; setW(ex.n,wOf(ex)+dir*S.settings.step); say(ex.n+", "+wOf(ex)+" pounds"); render() }
-function nextSetStep(){ const s=S.session; for(let i=s.i+1;i<s.steps.length;i++) if(s.steps[i].type==="set") return s.steps[i]; return null }
-function sayNext(){ const n=nextSetStep(); say(n?"Next: "+n.ex.n+", "+wOf(n.ex)+" pounds, set "+n.set:"This is the last set.") }
+function bumpW(dir){ const st=cur(); const ex=st&&(isWork(st.type)||st.type==="rate")?st.ex:nextSetStep()?.ex; if(!ex) return; setW(ex.n,wOf(ex)+dir*S.settings.step); say(ex.n+", "+wOf(ex)+" pounds"); render() }
+function nextSetStep(){ const s=S.session; for(let i=s.i+1;i<s.steps.length;i++) if(isWork(s.steps[i].type)) return s.steps[i]; return null }
+function sayNext(){ const n=nextSetStep(); say(n?"Next: "+n.ex.n+", "+wOf(n.ex)+" pounds"+(n.set?", set "+n.set:""):"This is the last set.") }
 function endWorkout(early){ if(!S.session) return; if(early) say("Ending workout."); finish(early) }
 function finish(early=false){
   clearInterval(timer); keepAwake(false);
   const s=S.session; if(!s) return;
   const tips=[];
+  if(s.mode==="calib"){
+    const rows=Object.entries(s.found);
+    if(rows.length) S.history.unshift({date:new Date().toISOString(),day:"Weight finder · "+s.day.name.split("·")[1].trim(),mins:Math.round((Date.now()-s.start)/60000),early,sets:s.log});
+    save(); S.session=null; selDay=null;
+    $("live").classList.add("hide"); $("pick").classList.remove("hide");
+    const sum=$("summary"); sum.classList.remove("hide");
+    sum.innerHTML="<b>Your working weights</b>"+(rows.length?"<table>"+rows.map(([n,f])=>`<tr><td>${n}</td><td>${f.w} lb</td><td class="mut">${f.note}</td></tr>`).join("")+"</table><p class=\"mut\">Saved. These are now used in your workouts.</p>":"<p class=\"mut\">No weights saved.</p>");
+    say(rows.length?"Done. I saved "+rows.length+" working weights. You're ready to train.":"Weight finder ended.");
+    renderPick(); renderLog(); return;
+  }
   if(s.log.length){
     S.history.unshift({date:new Date().toISOString(),day:s.day.name,mins:Math.round((Date.now()-s.start)/60000),early,sets:s.log});
     if(!early) S.lastDay=s.day.id;
     // progression: all sets of an exercise at top of range -> suggest +step, capped at maxW
     const by={}; s.log.forEach(l=>(by[l.ex]=by[l.ex]||[]).push(l));
     Object.entries(by).forEach(([ex,ls])=>{
-      if(ls.length>=S.settings.sets && ls.every(l=>l.reps>=l.target[1])){
-        const w=ls[0].w;
+      const r=s.ratings[ex], w=ls[0].w, full=ls.length>=S.settings.sets;
+      const allTop=full&&ls.every(l=>l.reps>=l.target[1]), allMin=ls.every(l=>l.reps>=l.target[0]), missed=ls.some(l=>l.reps<l.target[0]);
+      if(full&&(allTop||(r==="easy"&&allMin))){
         if(w+S.settings.step<=S.settings.maxW){ setW(ex,w+S.settings.step); tips.push(ex+": raised to "+(w+S.settings.step)+" lb next time") }
         else tips.push(ex+": already at your heaviest dumbbell. Slow the lowering to 3 seconds or add a round")
-      }
+      } else if(r==="hard"&&missed&&w-S.settings.step>=S.settings.minW){ setW(ex,w-S.settings.step); tips.push(ex+": lowered to "+(w-S.settings.step)+" lb so you can hit the reps with good form") }
     });
+    S.history[0].ratings=s.ratings;
     save();
   }
   S.session=null; selDay=null;
   $("live").classList.add("hide"); $("pick").classList.remove("hide");
   const sum=$("summary"); sum.classList.remove("hide");
   sum.innerHTML=`<b>${early?"Workout ended":"Workout complete"}</b><p class="mut">${s.log.length} sets logged.</p>`+(tips.length?"<ul>"+tips.map(t=>"<li>"+t+"</li>").join("")+"</ul>":"");
-  if(!early) say("Workout complete. Great job."+(tips.length?" I've increased the weight on "+tips.filter(t=>t.includes("raised")).length+" exercises for next time.":""));
+  if(!early) say("Workout complete. Great job."+(tips.length?" I've adjusted the weight on "+tips.filter(t=>/raised|lowered/.test(t)).length+" exercises for next time.":""));
   renderPick(); renderLog();
 }
 function render(){
   const s=S.session; if(!s) return; const st=cur(); if(!st) return;
-  const sets=s.steps.filter(x=>x.type==="set").length, done=s.steps.slice(0,s.i).filter(x=>x.type==="set").length;
+  const sets=s.steps.filter(x=>isWork(x.type)).length, done=s.steps.slice(0,s.i).filter(x=>isWork(x.type)).length;
   $("prog").style.width=(done/sets*100)+"%";
-  $("stepInfo").textContent=done+" of "+sets+" sets"+(s.paused?" · PAUSED":"");
+  $("stepInfo").textContent=(s.mode==="calib"?"Weight finder · ":"")+done+" of "+sets+" sets"+(s.paused?" · PAUSED":"");
   $("dayName").textContent=s.day.name;
   $("pauseBtn").textContent=s.paused?"Resume":"Pause";
-  const isSet=st.type==="set", ex=isSet?st.ex:(nextSetStep()||{}).ex;
+  const t=st.type, isSet=t==="set", onEx=t!=="rest", ex=onEx?st.ex:(nextSetStep()||{}).ex;
   $("repRow").classList.toggle("hide",!isSet);
-  $("phase").textContent=isSet?"Superset "+(st.pair+1)+" · Round "+st.set+" of "+S.settings.sets:"REST · up next";
+  $("rateRow").classList.toggle("hide",!(t==="rate"||t==="calib"));
+  $("phase").textContent=isSet?"Superset "+(st.pair+1)+" · Round "+st.set+" of "+S.settings.sets:t==="rate"?"Rate this exercise":t==="calib"?"Test set "+st.tries+" of up to 4":"REST · up next";
   $("exName").textContent=ex?ex.n:"";
-  $("exCue").textContent=isSet&&ex?ex.c:st.label;
+  $("exCue").textContent=t==="rate"?"Easy: 4+ reps left on the last round. Good: 1–3 left. Hard: couldn't hit the reps.":t==="calib"?ex.c+" Then rate it below.":isSet&&ex?ex.c:st.label;
   $("exW").textContent=ex?wOf(ex)+" lb":"";
-  $("bigLabel").textContent=isSet?"Target reps":"Rest";
-  $("bigVal").textContent=isSet?ex.r[0]+"–"+ex.r[1]:Math.floor(s.left/60)+":"+String(s.left%60).padStart(2,"0");
+  $("bigLabel").textContent=t==="rest"?"Rest":t==="rate"?"Reps":"Target reps";
+  $("bigVal").textContent=t==="rest"?Math.floor(s.left/60)+":"+String(s.left%60).padStart(2,"0"):t==="calib"?String(calibTarget(ex)):ex.r[0]+"–"+ex.r[1];
   $("doneBtn").textContent="Done (“done”)";
 }
 $("startBtn").onclick=startWorkout;
+$("calibBtn").onclick=startCalib;
+document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>rate(b.dataset.rate));
 $("doneBtn").onclick=()=>completeSet();
 $("skipBtn").onclick=skip;
 $("repeatBtn").onclick=()=>say(lastSaid);
@@ -478,7 +577,7 @@ $("importIn").onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().t
 function show(v){ document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="v-"+v)); document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   if(v==="plan") renderPlan(); if(v==="alarms") renderAlarms(); if(v==="log") renderLog(); if(v==="settings") renderSettings() }
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
-document.addEventListener("keydown",e=>{ if(!S.session||e.target.tagName==="INPUT") return; if(e.code==="Space"){e.preventDefault();cur().type==="set"?completeSet():skip()} if(e.key==="p") pause(!S.session.paused) });
+document.addEventListener("keydown",e=>{ if(!S.session||e.target.tagName==="INPUT") return; if(e.code==="Space"){e.preventDefault(); const t=cur().type; t==="set"?completeSet():t==="rest"?skip():null} if(e.key==="p") pause(!S.session.paused) });
 window.DBC={S,handleCommand,PROGRAM}; // for testing
 renderPick(); renderLog();
 if("serviceWorker" in navigator && location.protocol!=="file:") navigator.serviceWorker.register("sw.js").catch(()=>{});
