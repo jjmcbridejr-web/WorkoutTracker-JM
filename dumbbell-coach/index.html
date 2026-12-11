@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dumbbell Coach</title>
+<meta name="claude:search" content="A dark-themed dumbbell workout coach with a four-day superset split, rest timers and logged weights. You pick a day, follow spoken exercise cues, log reps and get weight increases suggested. Also sets daily workout alarms and keeps a training history. Similar to a gym interval timer or workout tracker app.">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1216">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0f1216;--card:#181d24;--line:#2a313b;--fg:#e8ecf1;--mut:#8b96a5;--acc:#3fb68b;--warn:#e0a83a;--bad:#e0605a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+header h1{font-size:18px;margin:0;flex:1}
+nav{display:flex;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+nav button{flex:none;background:none;border:0;color:var(--mut);padding:8px 10px;font-size:15px;cursor:pointer;border-radius:8px}
+nav button.on{color:var(--fg);background:var(--card)}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+button.b{background:#232a33;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer}
+button.b:hover{border-color:#44505e}
+button.p{background:var(--acc);border-color:var(--acc);color:#06140e;font-weight:600}
+button.w{background:var(--warn);border-color:var(--warn);color:#1c1400;font-weight:600}
+button.d{color:var(--bad)}
+.mut{color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#2a2316;color:var(--warn);border:1px solid #4a3c1e}
+.big{font-size:44px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.ex{font-size:26px;font-weight:650;margin:4px 0}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.day{cursor:pointer;text-align:left}
+.day.sel{outline:2px solid var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+input,select{background:#0f1318;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:15px}
+input[type=number]{width:72px}
+.bar{height:6px;background:#232a33;border-radius:9px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--acc);width:0}
+#mic{font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#232a33;color:var(--mut);cursor:pointer}
+#mic.live{color:#06140e;background:var(--acc);border-color:var(--acc)}
+#heard{font-size:13px;color:var(--mut);min-height:18px}
+.hide{display:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#232a33;border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Dumbbell Coach</h1>
+  <button id="mic" title="Toggle voice commands">🎤 Voice off</button>
+</header>
+<header style="top:56px;padding:6px 12px">
+  <nav id="nav">
+    <button data-v="train" class="on">Train</button>
+    <button data-v="plan">Plan &amp; weights</button>
+    <button data-v="alarms">Alarms</button>
+    <button data-v="log">History</button>
+    <button data-v="settings">Settings</button>
+  </nav>
+</header>
+<main>
+  <div id="heard"></div>
+
+  <!-- TRAIN -->
+  <section id="v-train">
+    <div id="pick" class="card">
+      <div class="row"><b>Choose today's workout</b><span class="sp"></span><span class="mut" id="suggest"></span></div>
+      <div class="days" id="dayBtns" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:14px"><button class="b p" id="startBtn">Start workout</button><span class="mut">or say “start”</span></div>
+    </div>
+
+    <div id="live" class="card hide">
+      <div class="row"><span class="mut" id="stepInfo"></span><span class="sp"></span><span class="mut" id="dayName"></span></div>
+      <div class="bar" style="margin:8px 0 12px"><i id="prog"></i></div>
+      <div id="phase" class="mut"></div>
+      <div class="ex" id="exName"></div>
+      <div id="exCue" class="mut"></div>
+      <div class="row" style="margin:12px 0">
+        <div><div class="mut">Weight</div><div class="row"><button class="b" id="wDown">−</button><span class="big" id="exW"></span><button class="b" id="wUp">+</button></div></div>
+        <span class="sp"></span>
+        <div style="text-align:right"><div class="mut" id="bigLabel">Target reps</div><div class="big" id="bigVal"></div></div>
+      </div>
+      <div class="row" id="repRow">
+        <label class="mut">Reps done <input type="number" id="repsIn" min="0" max="50"></label>
+        <button class="b p" id="doneBtn">Done (“done”)</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="b" id="pauseBtn">Pause</button>
+        <button class="b" id="repeatBtn">Repeat cue</button>
+        <button class="b" id="skipBtn">Skip</button>
+        <span class="sp"></span>
+        <button class="b d" id="endBtn">End</button>
+      </div>
+    </div>
+
+    <div id="summary" class="card hide"></div>
+
+    <div class="card">
+      <b>Voice commands</b>
+      <div class="mut" style="margin-top:6px">start · done (or “done 12”) · next · skip · rest · pause · resume · repeat · heavier / lighter · add time · what's next · end workout</div>
+      <div class="mut" id="voiceSupport" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px"><button class="b" id="micTest">Check microphone</button><span class="mut" id="micDiag"></span></div>
+      <ul class="mut" id="micList" style="margin:8px 0 0;padding-left:20px"></ul>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section id="v-plan" class="hide">
+    <div class="card">
+      <b>Four-day opposite-pairing split</b> <span class="tag">programming guess</span>
+      <p class="mut">Each pair is a superset of opposing muscles: do exercise A, a short transition, exercise B, then rest. Three rounds per pair. Rep ranges of 10–15 with short rests are a common fat-loss convention, not a medical prescription. Adjust to how you feel.</p>
+      <p class="mut">Weights use your 5–40 lb dumbbells. The app suggests +5 lb when you hit the top of the rep range on every set, and never suggests more than 40 lb. At 40 lb it suggests slower reps or an extra set instead.</p>
+    </div>
+    <div id="planList"></div>
+  </section>
+
+  <!-- ALARMS -->
+  <section id="v-alarms" class="hide">
+    <div class="card">
+      <b>Daily workout alarms</b>
+      <p class="mut">Alarms ring (sound, spoken reminder and a notification if allowed) only while this page is open in a browser tab. Browsers do not let a plain web page wake your device when it is closed.</p>
+      <div class="row">
+        <input type="time" id="alTime" value="07:00">
+        <select id="alDay"><option value="">Next day in rotation</option></select>
+        <button class="b p" id="alAdd">Add alarm</button>
+        <button class="b" id="notifBtn">Allow notifications</button>
+      </div>
+      <div class="row" style="margin-top:8px" id="alDays"></div>
+    </div>
+    <div class="card"><table><thead><tr><th>Time</th><th>Days</th><th>Workout</th><th></th></tr></thead><tbody id="alList"></tbody></table></div>
+  </section>
+
+  <!-- LOG -->
+  <section id="v-log" class="hide">
+    <div class="card"><div class="row"><b>Workout history</b><span class="sp"></span><button class="b" id="exportBtn">Export data</button><label class="b" style="cursor:pointer">Import<input type="file" id="importIn" accept=".json" class="hide"></label></div></div>
+    <div id="logList"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" class="hide">
+    <div class="card">
+      <b>Timing</b>
+      <table>
+        <tr><td>Transition between A and B (s)</td><td><input type="number" data-s="restPair" min="0" max="180"></td></tr>
+        <tr><td>Rest after each round (s)</td><td><input type="number" data-s="restRound" min="0" max="300"></td></tr>
+        <tr><td>Rest between pairs (s)</td><td><input type="number" data-s="restBlock" min="0" max="300"></td></tr>
+        <tr><td>Rounds per pair</td><td><input type="number" data-s="sets" min="1" max="6"></td></tr>
+        <tr><td>Weight step (lb)</td><td><input type="number" data-s="step" min="1" max="10"></td></tr>
+        <tr><td>Lightest / heaviest dumbbell (lb)</td><td><input type="number" data-s="minW" min="1" max="100"> / <input type="number" data-s="maxW" min="1" max="200"></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <b>Voice</b>
+      <table>
+        <tr><td>Speak cues</td><td><input type="checkbox" data-s="speak"></td></tr>
+        <tr><td>Coach voice</td><td><select id="voiceSel"></select></td></tr>
+        <tr><td>Speech rate</td><td><input type="number" data-s="rate" min="0.5" max="2" step="0.05"></td></tr>
+        <tr><td>Pitch</td><td><input type="number" data-s="pitch" min="0.5" max="2" step="0.05"></td></tr>
+        <tr><td>Countdown beeps</td><td><input type="checkbox" data-s="beeps"></td></tr>
+      </table>
+      <div class="row" style="margin-top:10px"><button class="b" id="testVoice">Test voice</button></div>
+    </div>
+    <div class="card"><div class="row"><b>Reset</b><span class="sp"></span><button class="b d" id="resetBtn">Erase all data</button></div></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------------- Program (marked as programming guesses) ---------------- */
+const PROGRAM = [
+  { id:"d1", name:"Day 1 · Chest & Back", pairs:[
+    [{n:"Dumbbell Floor or Bench Press",r:[10,15],w:20,c:"Elbows about 45 degrees from your body. Lower slowly, press up hard."},
+     {n:"One-Arm Dumbbell Row",r:[10,15],w:20,c:"Flat back. Pull the elbow toward your hip and squeeze the shoulder blade. Reps are per arm."}],
+    [{n:"Incline Dumbbell Press",r:[10,15],w:15,c:"Prop your back up about 30 degrees. Control the weight down to chest level."},
+     {n:"Bent-Over Reverse Fly",r:[12,15],w:5,c:"Hinge at the hips, slight bend in the elbows, lift out wide and squeeze."}],
+    [{n:"Dumbbell Pullover",r:[12,15],w:15,c:"One dumbbell held in both hands. Reach back over your head, keep the ribs down."},
+     {n:"Dumbbell Push-Up to Row",r:[8,12],w:10,c:"Hands on the dumbbells. One push-up, then row each side. Brace your core."}]]},
+  { id:"d2", name:"Day 2 · Legs & Shoulders", pairs:[
+    [{n:"Goblet Squat",r:[12,15],w:25,c:"Hold the dumbbell at your chest. Sit between your heels, chest up, drive through mid-foot."},
+     {n:"Seated Dumbbell Shoulder Press",r:[10,15],w:15,c:"Brace your core, press straight overhead, don't arch your back."}],
+    [{n:"Dumbbell Romanian Deadlift",r:[10,15],w:25,c:"Soft knees, push hips back, dumbbells slide down your thighs. Squeeze glutes to stand."},
+     {n:"Lateral Raise",r:[12,15],w:5,c:"Lead with the elbows, raise to shoulder height, lower slowly."}],
+    [{n:"Reverse Lunge",r:[10,12],w:15,c:"Step back, both knees to about 90 degrees. Reps are per leg."},
+     {n:"Front Raise",r:[12,15],w:5,c:"Thumbs up, raise to eye level, no swinging."}]]},
+  { id:"d3", name:"Day 3 · Biceps & Triceps", pairs:[
+    [{n:"Dumbbell Biceps Curl",r:[10,15],w:15,c:"Elbows pinned at your sides. Curl up, squeeze, lower for a slow count of three."},
+     {n:"Overhead Triceps Extension",r:[10,15],w:15,c:"One dumbbell in both hands overhead. Lower behind your head, elbows pointing forward."}],
+    [{n:"Hammer Curl",r:[10,15],w:15,c:"Palms facing each other. Keep your shoulders still."},
+     {n:"Dumbbell Skull Crusher",r:[10,15],w:10,c:"Lying down, upper arms vertical. Lower toward your forehead, then extend."}],
+    [{n:"Concentration Curl",r:[10,12],w:10,c:"Seated, elbow braced on your inner thigh. Reps are per arm."},
+     {n:"Triceps Kickback",r:[12,15],w:5,c:"Hinge forward, upper arm parallel to the floor, straighten the elbow fully."}]]},
+  { id:"d4", name:"Day 4 · Full Body & Core", pairs:[
+    [{n:"Dumbbell Thruster",r:[10,15],w:15,c:"Squat with dumbbells at your shoulders, then drive up and press overhead in one motion."},
+     {n:"Renegade Row",r:[8,12],w:10,c:"Plank on the dumbbells, feet wide. Row one side, then the other, without twisting. Reps are per arm."}],
+    [{n:"Dumbbell Step-Up",r:[10,12],w:15,c:"Use a sturdy step or bench. Drive through the front heel. Reps are per leg."},
+     {n:"Dumbbell Push Press",r:[10,12],w:15,c:"Small knee dip, then use your legs to drive the dumbbells overhead."}],
+    [{n:"Weighted Russian Twist",r:[16,20],w:10,c:"Lean back, feet down or up. Touch the dumbbell beside each hip. Count each side."},
+     {n:"Weighted Dead Bug",r:[10,12],w:5,c:"Lower back pressed to the floor. Extend the opposite arm and leg slowly. Reps are per side."}]]}
+];
+const DEFAULTS = {restPair:20,restRound:60,restBlock:90,sets:3,step:5,minW:5,maxW:40,speak:true,rate:1,pitch:1,beeps:true,voice:""};
+
+/* ---------------- State ---------------- */
+const KEY="dbcoach.v1";
+const store = (()=>{ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } })();
+const S = {
+  settings: Object.assign({},DEFAULTS,store.settings||{}),
+  weights: store.weights||{},          // exercise name -> lb
+  history: store.history||[],          // [{date, day, sets:[{ex,w,reps,target}]}]
+  alarms: store.alarms||[],            // [{id,time,days:[0-6],day:""|id,last:""}]
+  lastDay: store.lastDay||null,
+  session: null
+};
+function save(){ localStorage.setItem(KEY, JSON.stringify({settings:S.settings,weights:S.weights,history:S.history,alarms:S.alarms,lastDay:S.lastDay})) }
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function wOf(ex){ return S.weights[ex.n] ?? clamp(ex.w,S.settings.minW,S.settings.maxW) }
+function setW(name,v){ S.weights[name]=clamp(Math.round(v),S.settings.minW,S.settings.maxW); save() }
+function nextDayId(){ const i=PROGRAM.findIndex(d=>d.id===S.lastDay); return PROGRAM[(i+1)%PROGRAM.length].id }
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),2200) }
+
+/* ---------------- Speech out ---------------- */
+const synth = window.speechSynthesis;
+let voices=[];
+function voiceScore(v){ const n=v.name.toLowerCase(); let sc=0;
+  if(/natural|neural|online|premium|enhanced|siri/.test(n)) sc+=10;   // cloud or neural voices sound most human
+  if(/google/.test(n)) sc+=6; if(/microsoft/.test(n)&&!/natural|online/.test(n)) sc-=2;
+  if(/^en-us/i.test(v.lang)) sc+=2; if(v.localService===false) sc+=1;
+  if(/espeak|compact|novelty|whisper|zarvox|bad news|bells|trinoids|albert/.test(n)) sc-=20; return sc }
+function bestVoice(){ return voices.slice().sort((a,b)=>voiceScore(b)-voiceScore(a))[0] }
+function loadVoices(){ if(!synth) return; voices=synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a));
+  const best=bestVoice(); const sel=$("voiceSel");
+  sel.innerHTML='<option value="">Auto: '+(best?best.name:"device default")+'</option>'+voices.map(v=>`<option ${v.name===S.settings.voice?"selected":""}>${v.name}${voiceScore(v)>=10?" ★":""}</option>`).join("") }
+if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices }
+let lastSaid="";
+function say(text,{interrupt=true}={}){
+  lastSaid=text;
+  if(!synth||!S.settings.speak) return;
+  if(interrupt) synth.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.rate=S.settings.rate;
+  const v=voices.find(v=>v.name===S.settings.voice)||bestVoice(); if(v){ u.voice=v; u.lang=v.lang } u.pitch=S.settings.pitch||1;
+  u.onstart=()=>{speaking=true}; u.onend=u.onerror=()=>{speaking=false};
+  synth.speak(u);
+}
+let actx;
+function beep(f=880,ms=120){ if(!S.settings.beeps) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.frequency.value=f; g.gain.value=.15; o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+ms/1000) }catch(e){} }
+
+/* ---------------- Speech in ---------------- */
+const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, speaking=false, lastErr="";
+function diag(t){ $("micDiag").textContent=t }
+$("voiceSupport").textContent = SR
+  ? "Voice commands use your browser's speech recognition. In Chrome and Edge this sends audio to the browser maker's speech service, so it needs an internet connection even though the app itself works offline. Use headphones so the coach's voice isn't heard as a command."
+  : "This browser has no speech recognition, so use the buttons. Spoken cues still work if the browser supports speech output. Chrome or Edge on desktop support both.";
+function micUI(){ const m=$("mic"); m.classList.toggle("live",listening); m.textContent=listening?"🎤 Listening":"🎤 Voice off" }
+function startRec(){
+  if(!SR){ toast("Speech recognition is not supported in this browser"); return }
+  rec=new SR(); rec.lang="en-US"; rec.continuous=true; rec.interimResults=false;
+  rec.onresult=e=>{ for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) handleCommand(e.results[i][0].transcript) } };
+  rec.onstart=()=>{ diag("Listening. Say “repeat” to test.") };
+  rec.onspeechstart=()=>diag("Hearing speech…");
+  rec.onerror=e=>{ lastErr=e.error;
+    const msg={"not-allowed":"Microphone permission is blocked. Tap the lock or tune icon by the address, then allow Microphone.","service-not-allowed":"The browser's speech service is blocked here. Open the app from an HTTPS address or localhost in Chrome.","network":"Speech service unreachable. Voice commands need an internet connection in Chrome.","audio-capture":"No microphone found, or another app is using it.","no-speech":"No speech heard. Still listening."}[e.error]||("Speech error: "+e.error);
+    diag(msg); if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){ listening=false; micUI(); toast(msg) } };
+  rec.onend=()=>{ if(listening){ setTimeout(()=>{ if(listening){ try{rec.start()}catch(e){} } }, lastErr==="network"?3000:250); lastErr="" } };
+  try{ rec.start(); listening=true; micUI() }catch(e){ toast("Could not start the microphone") }
+}
+function stopRec(){ listening=false; micUI(); try{rec&&rec.stop()}catch(e){} }
+$("mic").onclick=()=>{ listening?stopRec():startRec() };
+
+const NUMS={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
+function handleCommand(raw){
+  const t=raw.toLowerCase().trim();
+  $("heard").textContent="Heard: “"+raw.trim()+"”";
+  const has=(...w)=>w.some(x=>new RegExp("\\b"+x+"\\b").test(t));
+  if(!S.session){
+    if(has("start","begin","go","let's go")) return startWorkout();
+    if(has("repeat","again")) return say(lastSaid);
+    return;
+  }
+  if(has("end workout","stop workout","finish workout","quit")) return endWorkout(true);
+  if(has("pause","hold on","wait")) return pause(true);
+  if(has("resume","continue","unpause")) return pause(false);
+  if(has("repeat","again","say that")) return say(lastSaid);
+  if(has("what's next","what is next","whats next")) return sayNext();
+  if(has("heavier","weight up","increase")) return bumpW(1);
+  if(has("lighter","weight down","decrease")) return bumpW(-1);
+  if(has("add time","more time","extend")) return addTime(15);
+  if(has("skip")) return skip();
+  if(has("rest")) return cur()&&cur().type==="set" ? completeSet() : skip();
+  if(has("done","finished","complete","next","got it")){
+    const m=t.match(/\b(\d{1,2})\b/)||t.match(new RegExp("\\b("+Object.keys(NUMS).join("|")+")\\b"));
+    const n=m?(isNaN(+m[1])?NUMS[m[1]]:+m[1]):null;
+    if(cur()&&cur().type==="set") return completeSet(n);
+    return skip();
+  }
+}
+
+/* ---------------- Workout engine ---------------- */
+function buildSteps(day){
+  const st=S.settings, steps=[];
+  day.pairs.forEach((pair,pi)=>{
+    for(let s=1;s<=st.sets;s++){
+      steps.push({type:"set",ex:pair[0],set:s,pair:pi});
+      if(st.restPair>0) steps.push({type:"rest",secs:st.restPair,label:"Switch to "+pair[1].n});
+      steps.push({type:"set",ex:pair[1],set:s,pair:pi});
+      const last=s===st.sets, lastPair=pi===day.pairs.length-1;
+      if(!(last&&lastPair)){
+        const secs=last?st.restBlock:st.restRound;
+        if(secs>0) steps.push({type:"rest",secs,label:last?"Rest. Next pair coming up":"Rest before round "+(s+1)});
+      }
+    }
+  });
+  return steps;
+}
+let selDay=null, timer=null;
+const cur=()=>S.session&&S.session.steps[S.session.i];
+let wakeLock=null;
+async function keepAwake(on){ try{ if(on&&"wakeLock" in navigator){ wakeLock=await navigator.wakeLock.request("screen") } else if(!on&&wakeLock){ await wakeLock.release(); wakeLock=null } }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(S.session&&document.visibilityState==="visible") keepAwake(true) });
+function startWorkout(){
+  keepAwake(true);
+  const day=PROGRAM.find(d=>d.id===(selDay||nextDayId()));
+  S.session={day,steps:buildSteps(day),i:0,paused:false,left:0,log:[],start:Date.now()};
+  $("pick").classList.add("hide"); $("summary").classList.add("hide"); $("live").classList.remove("hide");
+  say("Starting "+day.name.replace("·","")+". "+day.pairs.length+" supersets, "+S.settings.sets+" rounds each.");
+  setTimeout(()=>enterStep(true),2500);
+}
+function enterStep(speak=true){
+  const st=cur(); if(!st) return finish();
+  clearInterval(timer);
+  if(st.type==="rest"){ S.session.left=st.secs; tick(); timer=setInterval(()=>{ if(!S.session.paused){ S.session.left--; tick() } },1000); if(speak) say(st.label+". "+st.secs+" seconds.") }
+  else if(speak){ const w=wOf(st.ex); say(st.ex.n+". Set "+st.set+" of "+S.settings.sets+". "+w+" pounds, "+st.ex.r[0]+" to "+st.ex.r[1]+" reps. "+st.ex.c+" Say done when finished.") }
+  render();
+}
+function tick(){
+  const s=S.session, st=cur(); if(!st||st.type!=="rest") return;
+  if(s.left<=3&&s.left>0){ beep(660) }
+  if(s.left===10) say("10 seconds",{interrupt:false});
+  if(s.left<=0){ beep(990,300); s.i++; return enterStep(true) }
+  render();
+}
+function completeSet(reps){
+  const st=cur(); if(!st||st.type!=="set") return;
+  const v=reps??(+$("repsIn").value||st.ex.r[1]);
+  S.session.log.push({ex:st.ex.n,w:wOf(st.ex),reps:v,target:st.ex.r});
+  S.session.i++; $("repsIn").value=""; enterStep(true);
+}
+function skip(){ if(!S.session) return; S.session.i++; enterStep(true) }
+function addTime(n){ const st=cur(); if(st&&st.type==="rest"){ S.session.left+=n; say("Added "+n+" seconds"); render() } }
+function pause(p){ if(!S.session) return; S.session.paused=p; say(p?"Paused. Say resume when ready.":"Resuming."); render() }
+function bumpW(dir){ const st=cur(); const ex=st&&st.type==="set"?st.ex:nextSetStep()?.ex; if(!ex) return; setW(ex.n,wOf(ex)+dir*S.settings.step); say(ex.n+", "+wOf(ex)+" pounds"); render() }
+function nextSetStep(){ const s=S.session; for(let i=s.i+1;i<s.steps.length;i++) if(s.steps[i].type==="set") return s.steps[i]; return null }
+function sayNext(){ const n=nextSetStep(); say(n?"Next: "+n.ex.n+", "+wOf(n.ex)+" pounds, set "+n.set:"This is the last set.") }
+function endWorkout(early){ if(!S.session) return; if(early) say("Ending workout."); finish(early) }
+function finish(early=false){
+  clearInterval(timer); keepAwake(false);
+  const s=S.session; if(!s) return;
+  const tips=[];
+  if(s.log.length){
+    S.history.unshift({date:new Date().toISOString(),day:s.day.name,mins:Math.round((Date.now()-s.start)/60000),early,sets:s.log});
+    if(!early) S.lastDay=s.day.id;
+    // progression: all sets of an exercise at top of range -> suggest +step, capped at maxW
+    const by={}; s.log.forEach(l=>(by[l.ex]=by[l.ex]||[]).push(l));
+    Object.entries(by).forEach(([ex,ls])=>{
+      if(ls.length>=S.settings.sets && ls.every(l=>l.reps>=l.target[1])){
+        const w=ls[0].w;
+        if(w+S.settings.step<=S.settings.maxW){ setW(ex,w+S.settings.step); tips.push(ex+": raised to "+(w+S.settings.step)+" lb next time") }
+        else tips.push(ex+": already at your heaviest dumbbell. Slow the lowering to 3 seconds or add a round")
+      }
+    });
+    save();
+  }
+  S.session=null; selDay=null;
+  $("live").classList.add("hide"); $("pick").classList.remove("hide");
+  const sum=$("summary"); sum.classList.remove("hide");
+  sum.innerHTML=`<b>${early?"Workout ended":"Workout complete"}</b><p class="mut">${s.log.length} sets logged.</p>`+(tips.length?"<ul>"+tips.map(t=>"<li>"+t+"</li>").join("")+"</ul>":"");
+  if(!early) say("Workout complete. Great job."+(tips.length?" I've increased the weight on "+tips.filter(t=>t.includes("raised")).length+" exercises for next time.":""));
+  renderPick(); renderLog();
+}
+function render(){
+  const s=S.session; if(!s) return; const st=cur(); if(!st) return;
+  const sets=s.steps.filter(x=>x.type==="set").length, done=s.steps.slice(0,s.i).filter(x=>x.type==="set").length;
+  $("prog").style.width=(done/sets*100)+"%";
+  $("stepInfo").textContent=done+" of "+sets+" sets"+(s.paused?" · PAUSED":"");
+  $("dayName").textContent=s.day.name;
+  $("pauseBtn").textContent=s.paused?"Resume":"Pause";
+  const isSet=st.type==="set", ex=isSet?st.ex:(nextSetStep()||{}).ex;
+  $("repRow").classList.toggle("hide",!isSet);
+  $("phase").textContent=isSet?"Superset "+(st.pair+1)+" · Round "+st.set+" of "+S.settings.sets:"REST · up next";
+  $("exName").textContent=ex?ex.n:"";
+  $("exCue").textContent=isSet&&ex?ex.c:st.label;
+  $("exW").textContent=ex?wOf(ex)+" lb":"";
+  $("bigLabel").textContent=isSet?"Target reps":"Rest";
+  $("bigVal").textContent=isSet?ex.r[0]+"–"+ex.r[1]:Math.floor(s.left/60)+":"+String(s.left%60).padStart(2,"0");
+  $("doneBtn").textContent="Done (“done”)";
+}
+$("startBtn").onclick=startWorkout;
+$("doneBtn").onclick=()=>completeSet();
+$("skipBtn").onclick=skip;
+$("repeatBtn").onclick=()=>say(lastSaid);
+$("pauseBtn").onclick=()=>pause(!S.session.paused);
+$("endBtn").onclick=()=>endWorkout(true);
+$("wUp").onclick=()=>bumpW(1);
+$("wDown").onclick=()=>bumpW(-1);
+
+/* ---------------- Views ---------------- */
+function renderPick(){
+  const nd=nextDayId(); selDay=selDay||nd;
+  $("suggest").textContent="Up next in rotation: "+PROGRAM.find(d=>d.id===nd).name;
+  $("dayBtns").innerHTML=PROGRAM.map(d=>`<button class="b day ${d.id===selDay?"sel":""}" data-d="${d.id}"><b>${d.name.split("·")[0]}</b><br><span class="mut">${d.name.split("·")[1]}</span></button>`).join("");
+  $("dayBtns").querySelectorAll("button").forEach(b=>b.onclick=()=>{selDay=b.dataset.d;renderPick()});
+}
+function renderPlan(){
+  $("planList").innerHTML=PROGRAM.map(d=>`<div class="card"><b>${d.name}</b><table><tr><th>Superset</th><th>Exercise</th><th>Reps</th><th>Weight (lb)</th></tr>`+
+    d.pairs.map((p,pi)=>p.map((ex,ei)=>`<tr><td>${pi+1}${"AB"[ei]}</td><td>${ex.n}</td><td>${ex.r[0]}–${ex.r[1]}</td><td><input type="number" step="${S.settings.step}" min="${S.settings.minW}" max="${S.settings.maxW}" value="${wOf(ex)}" data-ex="${ex.n}"></td></tr>`).join("")).join("")+
+    `</table><div class="mut" style="margin-top:6px">${S.settings.sets} rounds · ${S.settings.restPair}s transition · ${S.settings.restRound}s rest per round · ${S.settings.restBlock}s between pairs</div></div>`).join("");
+  $("planList").querySelectorAll("input").forEach(i=>i.onchange=()=>{setW(i.dataset.ex,+i.value); i.value=S.weights[i.dataset.ex]; toast("Saved")});
+}
+function renderLog(){
+  if(!S.history.length){ $("logList").innerHTML='<div class="card mut">No workouts yet.</div>'; return }
+  $("logList").innerHTML=S.history.slice(0,50).map(h=>`<div class="card"><div class="row"><b>${h.day}</b><span class="sp"></span><span class="mut">${new Date(h.date).toLocaleString()} · ${h.mins} min${h.early?" · ended early":""}</span></div><table>`+
+    h.sets.map(s=>`<tr><td>${s.ex}</td><td>${s.w} lb</td><td>${s.reps} reps</td></tr>`).join("")+"</table></div>").join("");
+}
+const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+let alDaysSel=[1,2,4,5];
+function renderAlarms(){
+  $("alDay").innerHTML='<option value="">Next day in rotation</option>'+PROGRAM.map(d=>`<option value="${d.id}">${d.name}</option>`).join("");
+  $("alDays").innerHTML=DN.map((n,i)=>`<label class="mut"><input type="checkbox" data-i="${i}" ${alDaysSel.includes(i)?"checked":""}> ${n}</label>`).join(" ");
+  $("alDays").querySelectorAll("input").forEach(c=>c.onchange=()=>{alDaysSel=[...$("alDays").querySelectorAll("input:checked")].map(x=>+x.dataset.i)});
+  $("alList").innerHTML=S.alarms.length?S.alarms.map(a=>`<tr><td>${a.time}</td><td>${a.days.map(d=>DN[d]).join(" ")}</td><td>${a.day?PROGRAM.find(d=>d.id===a.day).name:"Next in rotation"}</td><td><button class="b d" data-del="${a.id}">Delete</button></td></tr>`).join(""):'<tr><td colspan="4" class="mut">No alarms set.</td></tr>';
+  $("alList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.alarms=S.alarms.filter(a=>a.id!==b.dataset.del);save();renderAlarms()});
+}
+$("alAdd").onclick=()=>{ if(!alDaysSel.length) return toast("Pick at least one day"); S.alarms.push({id:String(Date.now()),time:$("alTime").value,days:alDaysSel.slice(),day:$("alDay").value,last:""}); save(); renderAlarms(); toast("Alarm saved") };
+$("notifBtn").onclick=()=>{ if(!("Notification" in window)) return toast("Notifications not supported"); Notification.requestPermission().then(p=>toast("Notifications: "+p)) };
+function checkAlarms(){
+  const now=new Date(), hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"), stamp=now.toDateString()+hm;
+  S.alarms.forEach(a=>{
+    if(a.time===hm && a.days.includes(now.getDay()) && a.last!==stamp){
+      a.last=stamp; save();
+      const day=PROGRAM.find(d=>d.id===(a.day||nextDayId()));
+      selDay=day.id; renderPick(); show("train");
+      [0,400,800,1600,2000,2400].forEach(t=>setTimeout(()=>beep(880,250),t));
+      setTimeout(()=>say("Time to work out. Today is "+day.name.replace("·","")+". Say start when you're ready."),2800);
+      if("Notification" in window && Notification.permission==="granted") new Notification("Dumbbell Coach",{body:"Time for "+day.name});
+    }
+  });
+}
+setInterval(checkAlarms,15000);
+
+/* Settings */
+function renderSettings(){
+  document.querySelectorAll("[data-s]").forEach(i=>{ const k=i.dataset.s; if(i.type==="checkbox") i.checked=!!S.settings[k]; else i.value=S.settings[k];
+    i.onchange=()=>{ S.settings[k]=i.type==="checkbox"?i.checked:+i.value; save(); toast("Saved") } });
+  $("voiceSel").onchange=e=>{S.settings.voice=e.target.value.replace(/ ★$/,"");save();say("This is how I'll sound during your workout.")};
+}
+$("micTest").onclick=async()=>{
+  const out=[], ok=(c,t)=>out.push((c?"✓ ":"✗ ")+t);
+  ok(window.isSecureContext,"Secure page (HTTPS or localhost)"+(window.isSecureContext?"":`. This page is ${location.protocol}//${location.host}, so the mic is blocked. Use HTTPS or localhost.`));
+  ok(!!SR,"Speech recognition available in this browser"+(SR?"":". Use Chrome on Android or desktop."));
+  ok(navigator.onLine,"Online"+(navigator.onLine?"":". Chrome needs internet for voice commands."));
+  let inFrame=false; try{ inFrame=window.self!==window.top }catch(e){ inFrame=true }
+  if(inFrame) ok(false,"Running inside a preview frame, which blocks the microphone. Open the installed app instead.");
+  try{ const st=await navigator.permissions.query({name:"microphone"}); ok(st.state!=="denied","Mic permission: "+st.state+(st.state==="denied"?". Allow it in site settings.":"")) }catch(e){}
+  try{ const ms=await navigator.mediaDevices.getUserMedia({audio:true}); ms.getTracks().forEach(t=>t.stop()); ok(true,"Microphone opened") }catch(e){ ok(false,"Microphone could not open: "+e.name) }
+  ok(listening,"Voice commands switched on"+(listening?"":". Tap the 🎤 button at the top."));
+  $("micList").innerHTML=out.map(x=>"<li>"+x.replace(/</g,"&lt;")+"</li>").join("");
+};
+$("testVoice").onclick=()=>say("Goblet squat. Set 1 of 3. 25 pounds, 12 to 15 reps.");
+$("resetBtn").onclick=()=>{ if(confirm("Erase all weights, history, alarms and settings?")){ localStorage.removeItem(KEY); location.reload() } };
+$("exportBtn").onclick=()=>{ const b=new Blob([localStorage.getItem(KEY)||"{}"],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="dumbbell-coach-backup.json"; a.click() };
+$("importIn").onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(t=>{ JSON.parse(t); localStorage.setItem(KEY,t); location.reload() }).catch(()=>toast("Not a valid backup file")) };
+
+function show(v){ document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="v-"+v)); document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  if(v==="plan") renderPlan(); if(v==="alarms") renderAlarms(); if(v==="log") renderLog(); if(v==="settings") renderSettings() }
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.addEventListener("keydown",e=>{ if(!S.session||e.target.tagName==="INPUT") return; if(e.code==="Space"){e.preventDefault();cur().type==="set"?completeSet():skip()} if(e.key==="p") pause(!S.session.paused) });
+window.DBC={S,handleCommand,PROGRAM}; // for testing
+renderPick(); renderLog();
+if("serviceWorker" in navigator && location.protocol!=="file:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
