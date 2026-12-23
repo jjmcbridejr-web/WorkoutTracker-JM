@@ -49,6 +49,12 @@ input[type=number]{width:72px}
 .hide{display:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#232a33;border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none}
 .toast.on{opacity:1}
+#camBox{position:relative;margin:12px 0;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+#camView{display:block;width:100%;max-height:52vh;min-height:180px;object-fit:contain}
+#camCount{position:absolute;left:12px;top:4px;font-size:88px;font-weight:800;line-height:1;color:#fff;text-shadow:0 2px 10px #000;font-variant-numeric:tabular-nums}
+#camMsg{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;background:rgba(0,0,0,.65);font-size:18px;font-weight:600}
+#camMsg:empty{display:none}
+#camFlip{position:absolute;right:10px;top:10px}
 </style>
 </head>
 <body>
@@ -90,6 +96,8 @@ input[type=number]{width:72px}
       <div id="phase" class="mut"></div>
       <div class="ex" id="exName"></div>
       <div id="exCue" class="mut"></div>
+      <div id="camBox" class="hide"><canvas id="camView" aria-label="Camera view with body tracking"></canvas><div id="camCount" aria-live="off"></div><button class="b" id="camFlip">Flip</button><div id="camMsg" role="status"></div></div>
+      <div class="row hide" id="camRow" style="margin-top:10px"><button class="b" id="camBtn"></button><span class="mut" id="camNote" style="flex:1;min-width:180px"></span></div>
       <div class="row" style="margin:12px 0">
         <div><div class="mut">Weight</div><div class="row"><button class="b" id="wDown">−</button><span class="big" id="exW"></span><button class="b" id="wUp">+</button></div></div>
         <span class="sp"></span>
@@ -227,10 +235,17 @@ input[type=number]{width:72px}
       </table>
       <div class="row" style="margin-top:10px"><button class="b" id="testVoice">Test voice</button></div>
     </div>
+    <div class="card">
+      <b>Camera coach</b>
+      <p class="mut">Counts reps and gives simple form cues on curls, goblet squats, Romanian deadlifts, lateral raises and overhead triceps extensions. Turn it on with the Camera button during a set. Video stays on this device and is never recorded or sent.</p>
+      <p class="mut">It sees you from one angle, so treat cues as rough guidance. It can't judge pain, how heavy a weight is for you, or a rounding lower back.</p>
+      <table><tr><td>Count reps out loud</td><td><input type="checkbox" data-s="camCount"></td></tr><tr><td>Speak form cues</td><td><input type="checkbox" data-s="camCues"></td></tr></table>
+    </div>
     <div class="card"><div class="row"><b>Reset</b><span class="sp"></span><button class="b d" id="resetBtn">Erase all data</button></div></div>
   </section>
 </main>
 <div class="toast" id="toast"></div>
+<script src="camera.js"></script>
 
 <script>
 "use strict";
@@ -265,7 +280,7 @@ const PROGRAM = [
     [{n:"Weighted Russian Twist",r:[16,20],w:10,c:"Lean back, feet down or up. Touch the dumbbell beside each hip. Count each side."},
      {n:"Weighted Dead Bug",r:[10,12],w:5,c:"Lower back pressed to the floor. Extend the opposite arm and leg slowly. Reps are per side."}]]}
 ];
-const DEFAULTS = {restPair:20,restRound:60,restBlock:90,sets:3,rack:[5,15,20,25,30,35,45],program:"split",speak:true,rate:1,pitch:1,beeps:true,voice:""};
+const DEFAULTS = {restPair:20,restRound:60,restBlock:90,sets:3,rack:[5,15,20,25,30,35,45],program:"split",speak:true,rate:1,pitch:1,beeps:true,voice:"",camera:false,camFacing:"user",camCount:true,camCues:true};
 
 /* ---------------- State ---------------- */
 const KEY="dbcoach.v1", BACKUP="dbcoach.v1.backup", TRACKER="setlog:v3";
@@ -398,8 +413,8 @@ function loadVoices(){ if(!synth) return; voices=synth.getVoices().filter(v=>/^e
   sel.innerHTML='<option value="">Auto: '+(best?best.name:"device default")+'</option>'+voices.map(v=>`<option ${v.name===S.settings.voice?"selected":""}>${v.name}${voiceScore(v)>=10?" ★":""}</option>`).join("") }
 if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices }
 let lastSaid="";
-function say(text,{interrupt=true}={}){
-  lastSaid=text;
+function say(text,{interrupt=true,remember=true}={}){
+  if(remember) lastSaid=text;
   if(!synth||!S.settings.speak) return;
   if(interrupt) synth.cancel();
   const u=new SpeechSynthesisUtterance(text); u.rate=S.settings.rate;
@@ -489,6 +504,49 @@ function buildSteps(day){
   });
   return steps;
 }
+/* ---------------- Camera coach ---------------- */
+const cam={
+  view:null, step:null, counter:null, edited:false,
+  move(st){ return st&&st.type==="set"&&window.DBCam?DBCam.moveFor(st.ex.n):null },
+  msg(t){ $("camMsg").textContent=t||"" },
+  // Called on every render: turns the camera on or off to match what is on screen.
+  sync(){
+    const s=S.session, st=cur(), mv=this.move(st), on=!!S.settings.camera;
+    $("camRow").classList.toggle("hide",!st||st.type!=="set"||!window.DBCam);
+    $("camBtn").classList.toggle("hide",!mv); $("camBtn").textContent=on?"📷 Camera on":"📷 Camera"; $("camBtn").classList.toggle("p",on);
+    $("camNote").textContent=mv?(on?DBCam.MOVES[mv].place:"Counts your reps and checks your form."):on?"The camera can't track this exercise. Use Done when you finish.":"";
+    $("camBox").classList.toggle("hide",!(mv&&on));
+    if(mv&&on&&this.step!==st){ this.step=st; this.edited=false; this.counter=new DBCam.RepCounter(mv); $("camCount").textContent="0"; this.msg("") }
+    if(!mv||!on){ this.step=null; this.counter=null }
+    if(this.view){ this.view.counter=s&&!s.paused?this.counter:null }
+    // keep the camera open through a short rest if the next set uses it, otherwise release it
+    const next=st&&(st.type==="set"?mv:st.type==="rest"&&this.move(nextSetStep()));
+    if(on&&next&&document.visibilityState==="visible"){ this.open() } else if(this.view) this.view.stop();
+  },
+  open(){
+    if(!this.view){ this.view=new DBCam.CoachCamera($("camView"),{status:t=>this.msg(t),frame:r=>this.frame(r),fail:t=>{ S.settings.camera=false; save(); render(); toast(t); $("camNote").textContent=t }});
+      this.view.facing=S.settings.camFacing==="environment"?"environment":"user"; this.view.counter=this.counter }
+    if(!this.view.open) this.view.start();
+  },
+  frame(r){
+    const st=cur(); if(!st||st!==this.step) return;
+    if(r.event==="ready"){ beep(880,150); this.msg("Ready. Start when you like.") }
+    else if(r.event==="rep"){
+      $("camCount").textContent=r.count; if(!this.edited) $("repsIn").value=r.count;
+      this.msg(r.cue||(r.count===st.ex.r[1]?"Top of your range":"Good"));
+      const words=[S.settings.camCount?String(r.count):"",S.settings.camCues&&r.cue?r.cue:"",r.count===st.ex.r[1]?"That's the top of your range.":""].filter(Boolean).join(". ");
+      if(words) say(words,{remember:false}); else beep(700,60);
+    }
+    else if(r.event==="short"){ this.msg(r.cue); if(S.settings.camCues) say(r.cue,{remember:false}) }
+    else if(r.hint) this.msg(r.hint);
+  },
+  done(st){ const c=this.step===st&&this.counter; return c&&c.count?c.issues:null },
+};
+$("camBtn").onclick=()=>{ S.settings.camera=!S.settings.camera; save(); render() };
+$("camFlip").onclick=()=>{ if(!cam.view) return; cam.view.flip(); S.settings.camFacing=cam.view.facing; save() };
+$("repsIn").addEventListener("input",()=>{ cam.edited=$("repsIn").value!=="" });
+document.addEventListener("visibilitychange",()=>{ if(S.session) cam.sync(); else if(cam.view) cam.view.stop() });
+
 let selDay=null, timer=null;
 const isWork=t=>t==="set"||t==="calib";
 function calibTarget(ex){ return Math.round((ex.r[0]+ex.r[1])/2) }
@@ -549,6 +607,8 @@ function completeSet(reps){
   const st=cur(); if(!st||st.type!=="set") return;
   const v=reps??(+$("repsIn").value||st.ex.r[1]);
   S.session.log.push({ex:st.ex.n,id:st.ex.id,w:wOf(st.ex),reps:v,target:st.ex.r});
+  const seen=cam.done(st);
+  if(seen){ const F=S.session.form=S.session.form||{}; Object.entries(seen).forEach(([c,n])=>{ const e=F[st.ex.n]=F[st.ex.n]||{}; e[c]=(e[c]||0)+n }) }
   S.session.i++; $("repsIn").value=""; enterStep(true);
 }
 function skip(){ if(!S.session) return; S.session.i++; enterStep(true) }
@@ -559,7 +619,7 @@ function nextSetStep(){ const s=S.session; for(let i=s.i+1;i<s.steps.length;i++)
 function sayNext(){ const n=nextSetStep(); say(n?"Next: "+n.ex.n+", "+wtSay(wOf(n.ex))+(n.set?", set "+n.set:""):"This is the last set.") }
 function endWorkout(early){ if(!S.session) return; if(early) say("Ending workout."); finish(early) }
 function finish(early=false){
-  clearInterval(timer); keepAwake(false);
+  clearInterval(timer); keepAwake(false); if(cam.view) cam.view.stop(); cam.step=cam.counter=null;
   const s=S.session; if(!s) return;
   const tips=[];
   if(s.mode==="calib"){
@@ -586,13 +646,13 @@ function finish(early=false){
         else { setW(ex,up); tips.push(ex.n+": raised to "+wt(up)+" next time") }
       } else if(r==="hard"&&missed&&down!==null){ setW(ex,down); tips.push(ex.n+": lowered to "+wt(down)+" so you can hit the reps with good form") }
     });
-    S.history[0].ratings=s.ratings;
+    S.history[0].ratings=s.ratings; if(s.form&&Object.values(s.form).some(f=>Object.keys(f).length)) S.history[0].form=s.form;
     save();
   }
   S.session=null; selDay=null;
   $("live").classList.add("hide"); $("pick").classList.remove("hide");
   const sum=$("summary"); sum.classList.remove("hide");
-  sum.innerHTML=`<b>${early?"Workout ended":"Workout complete"}</b><p class="mut">${s.log.length} sets logged.</p>`+(tips.length?"<ul>"+tips.map(t=>"<li>"+esc(t)+"</li>").join("")+"</ul>":"");
+  sum.innerHTML=`<b>${early?"Workout ended":"Workout complete"}</b><p class="mut">${s.log.length} sets logged.</p>`+(tips.length?"<ul>"+tips.map(t=>"<li>"+esc(t)+"</li>").join("")+"</ul>":"")+formNotes(s.form);
   if(!early) say("Workout complete. Great job."+(tips.length?" I've adjusted the weight on "+tips.filter(t=>/: (raised|lowered) to /.test(t)).length+" exercises for next time.":""));
   renderPick(); renderLog();
 }
@@ -613,6 +673,7 @@ function render(){
   $("bigLabel").textContent=t==="rest"?"Rest":t==="rate"?"Reps":"Target reps";
   $("bigVal").textContent=t==="rest"?Math.floor(s.left/60)+":"+String(s.left%60).padStart(2,"0"):t==="calib"?String(calibTarget(ex)):reps(ex);
   $("doneBtn").textContent="Done (“done”)";
+  cam.sync();
 }
 $("startBtn").onclick=startWorkout;
 $("calibBtn").onclick=startCalib;
@@ -626,6 +687,10 @@ $("wUp").onclick=()=>bumpW(1);
 $("wDown").onclick=()=>bumpW(-1);
 
 /* ---------------- Views ---------------- */
+function formNotes(form){
+  const rows=Object.entries(form||{}).map(([n,f])=>[n,Object.entries(f).sort((a,b)=>b[1]-a[1])]).filter(r=>r[1].length);
+  return rows.length?`<p class="mut"><b>Camera form notes</b><br>${rows.map(([n,f])=>esc(n)+": "+f.map(([c,k])=>esc(c.replace(/\.$/,""))+" ("+(+k)+" rep"+(k===1?"":"s")+")").join(", ")).join("<br>")}</p>`:"";
+}
 function renderPick(){
   const p=program(), nd=nextDayId(); if(!p.some(d=>d.id===selDay)) selDay=nd;
   const next=findDay(nd), today=onTracker()&&next.wd===new Date().getDay();
@@ -655,7 +720,7 @@ function renderLog(){
   $("trackerInfo").textContent=(S.imported?"Last brought over "+new Date(S.imported).toLocaleString()+". ":"")+(last?`${bd.length} weigh-in${bd.length===1?"":"s"} saved, latest ${S.body[last]} lb on ${last}. `:"")+"Workout Tracker itself is never changed.";
   if(!S.history.length){ $("logList").innerHTML='<div class="card mut">No workouts yet.</div>'; return }
   $("logList").innerHTML=S.history.slice(0,50).map(h=>`<div class="card"><div class="row"><b>${esc(h.day)}</b><span class="sp"></span><span class="mut">${esc(new Date(h.date).toLocaleString())}${h.mins==null?"":" · "+esc(h.mins)+" min"}${h.early?" · ended early":""}${h.src==="tracker"?" · from Workout Tracker":""}</span></div><table>`+
-    h.sets.map(s=>`<tr><td>${esc(s.ex)}</td><td>${esc(wt(s.w))}</td><td>${esc(s.reps)} reps</td></tr>`).join("")+"</table></div>").join("")+(S.history.length>50?`<div class="card mut">Showing the latest 50 of ${S.history.length} workouts. All of them are saved and exported.</div>`:"");
+    h.sets.map(s=>`<tr><td>${esc(s.ex)}</td><td>${esc(wt(s.w))}</td><td>${esc(s.reps)} reps</td></tr>`).join("")+"</table>"+formNotes(h.form)+"</div>").join("")+(S.history.length>50?`<div class="card mut">Showing the latest 50 of ${S.history.length} workouts. All of them are saved and exported.</div>`:"");
 }
 function renderImportCard(){
   const t=readTracker(), show=!!t&&!S.imported&&!S.importLater;
@@ -732,7 +797,7 @@ function show(v){ document.querySelectorAll("main>section").forEach(s=>s.classLi
   if(v==="plan") renderPlan(); if(v==="alarms") renderAlarms(); if(v==="log") renderLog(); if(v==="settings") renderSettings() }
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.addEventListener("keydown",e=>{ if(!S.session||e.target.tagName==="INPUT") return; if(e.code==="Space"){e.preventDefault(); const t=cur().type; t==="set"?completeSet():t==="rest"?skip():null} if(e.key==="p") pause(!S.session.paused) });
-window.DBC={S,handleCommand,PROGRAM,program,buildSteps,mergeTracker,wOf}; // for testing
+window.DBC={S,cam,handleCommand,PROGRAM,program,buildSteps,mergeTracker,wOf}; // for testing
 renderPick(); renderLog(); renderImportCard();
 try{ const m=sessionStorage.getItem("dbcoach.msg"); if(m){ sessionStorage.removeItem("dbcoach.msg"); toast(m) } }catch(e){}
 if("serviceWorker" in navigator && location.protocol!=="file:") navigator.serviceWorker.register("sw.js").catch(()=>{});
