@@ -1,5 +1,5 @@
 /* Set Log service worker — bump CACHE on every app update */
-var CACHE = "setlog-2026-08-13";
+var CACHE = "setlog-2026-12-23";
 var SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function(e){
@@ -13,13 +13,15 @@ self.addEventListener("install", function(e){
 
 self.addEventListener("activate", function(e){
   e.waitUntil(caches.keys().then(function(keys){
-    return Promise.all(keys.map(function(k){ if(k!==CACHE) return caches.delete(k); }));
+    return Promise.all(keys.map(function(k){ if(k.indexOf("setlog-")===0 && k!==CACHE) return caches.delete(k); }));
   }).then(function(){ return self.clients.claim(); }));
 });
 
 self.addEventListener("fetch", function(e){
   var req = e.request;
   if(req.method !== "GET") return;
+  /* Dumbbell Coach lives under this folder but has its own worker and cache */
+  if(new URL(req.url).pathname.indexOf("/dumbbell-coach") !== -1) return;
 
   /* the page itself: network first, so an update lands as soon as you have signal */
   if(req.mode === "navigate"){
