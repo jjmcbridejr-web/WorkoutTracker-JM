@@ -71,7 +71,13 @@ input[type=number]{width:72px}
 
   <!-- TRAIN -->
   <section id="v-train">
+    <div id="importCard" class="card hide">
+      <b>Bring in your Workout Tracker data</b>
+      <p class="mut" id="importInfo"></p>
+      <div class="row"><button class="b p" id="importGo">Bring it over</button><button class="b" id="importNo">Not now</button></div>
+    </div>
     <div id="pick" class="card">
+      <div class="row hide" id="progRow" style="margin-bottom:12px"><label class="mut">Program <select id="progSel"></select></label></div>
       <div class="row"><b>Choose today's workout</b><span class="sp"></span><span class="mut" id="suggest"></span></div>
       <div class="days" id="dayBtns" style="margin-top:10px"></div>
       <div class="row" style="margin-top:14px"><button class="b p" id="startBtn">Start workout</button><span class="mut">or say “start”</span></div>
@@ -121,10 +127,14 @@ input[type=number]{width:72px}
 
   <!-- PLAN -->
   <section id="v-plan" class="hide">
-    <div class="card">
+    <div class="card hide" id="planTracker">
+      <b>Your Workout Tracker program</b>
+      <p class="mut">Copied from Workout Tracker with your sets, rep targets and rest times. To change exercises for now, edit them in Workout Tracker, then tap <b>Update from Workout Tracker</b> on the History tab.</p>
+    </div>
+    <div class="card" id="planSplit">
       <b>Four-day opposite-pairing split</b> <span class="tag">programming guess</span>
       <p class="mut">Each pair is a superset of opposing muscles: do exercise A, a short transition, exercise B, then rest. Three rounds per pair. Rep ranges of 10–15 with short rests are a common fat-loss convention, not a medical prescription. Adjust to how you feel.</p>
-      <p class="mut">Weights use your 5–40 lb dumbbells. The app suggests +5 lb when you hit the top of the rep range on every set, and never suggests more than 40 lb. At 40 lb it suggests slower reps or an extra set instead.</p>
+      <p class="mut">Weights use only the dumbbells listed in Settings. The app suggests your next dumbbell up when you hit the top of the rep range on every set. At your heaviest dumbbell it suggests slower reps or an extra set instead.</p>
     </div>
     <div id="planList"></div>
   </section>
@@ -138,9 +148,9 @@ input[type=number]{width:72px}
         <li>Pick a day on the Train tab and tap <b>Find my weights</b>.</li>
         <li>For each exercise, do one set of the reps shown, using the weight shown. Lower it with − first if you're unsure. Starting light is safer.</li>
         <li>Rate the set out loud or with the buttons:
-          <ul><li><b>Easy</b>: you could have done 4 or more extra reps. Goes up 5 lb and you try again after a short rest.</li>
+          <ul><li><b>Easy</b>: you could have done 4 or more extra reps. Goes up one dumbbell and you try again after a short rest.</li>
           <li><b>Good</b>: 1 to 3 reps left. That weight is saved.</li>
-          <li><b>Hard</b>: you couldn't finish, or your form broke down. Drops 5 lb and you try again.</li></ul></li>
+          <li><b>Hard</b>: you couldn't finish, or your form broke down. Drops one dumbbell and you try again.</li></ul></li>
         <li>Each exercise gets up to 4 tries, so you don't wear yourself out. Do one calibration per workout day, on different days.</li>
       </ol>
     </div>
@@ -148,15 +158,15 @@ input[type=number]{width:72px}
       <b>When to increase the weight</b>
       <p>The app uses <b>double progression</b>. First you build reps at the same weight, then you add weight and the reps drop back down.</p>
       <ul class="mut">
-        <li>You reach the <b>top of the rep range on every round</b>, for example 15, 15, 15. The weight goes up 5 lb next time.</li>
-        <li>You rate the exercise <b>Easy</b> after its last round and still hit at least the bottom of the range. The weight also goes up 5 lb.</li>
-        <li>You rate it <b>Hard</b> and miss the bottom of the range. The weight drops 5 lb so you can rebuild with good form.</li>
+        <li>You reach the <b>top of the rep range on every round</b>, for example 15, 15, 15. You move up to your next dumbbell next time.</li>
+        <li>You rate the exercise <b>Easy</b> after its last round and still hit at least the bottom of the range. You also move up one dumbbell.</li>
+        <li>You rate it <b>Hard</b> and miss the bottom of the range. You drop one dumbbell so you can rebuild with good form.</li>
         <li>Anything else, it stays the same. Aim to add one or two reps at that weight next time.</li>
       </ul>
-      <p class="mut">A 5 lb jump is a big percentage on light exercises like raises and kickbacks. If 15 reps at 5 lb feels easy but 10 lb is too hard, stay at 5 lb and slow each rep down (3 seconds lowering) before moving up.</p>
+      <p class="mut">Some jumps are big, like 5 to 15 lb on raises and kickbacks. When the next dumbbell is more than 1.5 times heavier, the app keeps your weight unless you rate the exercise <b>Easy</b>. Until then, slow each rep down (3 seconds lowering).</p>
     </div>
     <div class="card">
-      <b>When you max out at 40 lb</b>
+      <b>When you max out your heaviest dumbbell</b>
       <ul class="mut"><li>Slow the lowering to 3 to 4 seconds.</li><li>Pause for 1 second at the hardest point.</li><li>Add a 4th round in Settings.</li><li>Shorten the rests.</li><li>Use single-arm or single-leg versions.</li></ul>
     </div>
     <div class="card">
@@ -184,6 +194,7 @@ input[type=number]{width:72px}
 
   <!-- LOG -->
   <section id="v-log" class="hide">
+    <div class="card hide" id="trackerCard"><b>Workout Tracker</b><p class="mut" id="trackerInfo"></p><div class="row"><button class="b" id="trackerBtn"></button><button class="b hide" id="undoBtn">Undo last import</button></div></div>
     <div class="card"><div class="row"><b>Workout history</b><span class="sp"></span><button class="b" id="exportBtn">Export data</button><label class="b" style="cursor:pointer">Import<input type="file" id="importIn" accept=".json" class="hide"></label></div></div>
     <div id="logList"></div>
   </section>
@@ -197,9 +208,13 @@ input[type=number]{width:72px}
         <tr><td>Rest after each round (s)</td><td><input type="number" data-s="restRound" min="0" max="300"></td></tr>
         <tr><td>Rest between pairs (s)</td><td><input type="number" data-s="restBlock" min="0" max="300"></td></tr>
         <tr><td>Rounds per pair</td><td><input type="number" data-s="sets" min="1" max="6"></td></tr>
-        <tr><td>Weight step (lb)</td><td><input type="number" data-s="step" min="1" max="10"></td></tr>
-        <tr><td>Lightest / heaviest dumbbell (lb)</td><td><input type="number" data-s="minW" min="1" max="100"> / <input type="number" data-s="maxW" min="1" max="200"></td></tr>
       </table>
+      <p class="mut">Your Workout Tracker program keeps its own sets and rest times. Only the A to B transition applies to it.</p>
+    </div>
+    <div class="card">
+      <b>Your dumbbells (lb)</b>
+      <p class="mut">Separate with commas. The coach only suggests weights on this list.</p>
+      <input type="text" id="rackIn" inputmode="text" autocomplete="off" style="width:100%">
     </div>
     <div class="card">
       <b>Voice</b>
@@ -250,10 +265,10 @@ const PROGRAM = [
     [{n:"Weighted Russian Twist",r:[16,20],w:10,c:"Lean back, feet down or up. Touch the dumbbell beside each hip. Count each side."},
      {n:"Weighted Dead Bug",r:[10,12],w:5,c:"Lower back pressed to the floor. Extend the opposite arm and leg slowly. Reps are per side."}]]}
 ];
-const DEFAULTS = {restPair:20,restRound:60,restBlock:90,sets:3,step:5,minW:5,maxW:40,speak:true,rate:1,pitch:1,beeps:true,voice:""};
+const DEFAULTS = {restPair:20,restRound:60,restBlock:90,sets:3,rack:[5,15,20,25,30,35,45],program:"split",speak:true,rate:1,pitch:1,beeps:true,voice:""};
 
 /* ---------------- State ---------------- */
-const KEY="dbcoach.v1";
+const KEY="dbcoach.v1", BACKUP="dbcoach.v1.backup", TRACKER="setlog:v3";
 const store = (()=>{ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } })();
 const S = {
   settings: Object.assign({},DEFAULTS,store.settings||{}),
@@ -261,14 +276,112 @@ const S = {
   history: store.history||[],          // [{date, day, sets:[{ex,w,reps,target}]}]
   alarms: store.alarms||[],            // [{id,time,days:[0-6],day:""|id,last:""}]
   lastDay: store.lastDay||null,
+  lastTracker: store.lastTracker||null,   // last day done in the Workout Tracker program
+  trackerDays: store.trackerDays||null,   // Workout Tracker program, in its own format
+  body: store.body||{},                   // "YYYY-MM-DD" -> bodyweight lb
+  weighDay: store.weighDay??null,
+  imported: store.imported||null,         // when Workout Tracker data was last brought in
+  importLater: !!store.importLater,
   session: null
 };
-function save(){ localStorage.setItem(KEY, JSON.stringify({settings:S.settings,weights:S.weights,history:S.history,alarms:S.alarms,lastDay:S.lastDay})) }
+const SAVED=["settings","weights","history","alarms","lastDay","lastTracker","trackerDays","body","weighDay","imported","importLater"];
+function snapshot(){ return Object.fromEntries(SAVED.map(k=>[k,S[k]])) }
+function save(){ localStorage.setItem(KEY, JSON.stringify(snapshot())) }
 const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* Weights: only ever dumbbells on the rack (plus bodyweight where an exercise allows it) */
+const keyOf=ex=>ex.id||ex.n;             // tracker exercises have an id; the built-in ones use their name
+function cleanRack(v){ return [...new Set((Array.isArray(v)?v:[]).map(Number).filter(x=>x>0&&x<=300))].sort((a,b)=>a-b) }
+if(!cleanRack(S.settings.rack).length) S.settings.rack=DEFAULTS.rack.slice();
+function rackFor(ex,rack=S.settings.rack){ return ex.bw?[0,...rack]:rack }
+function snap(v,list){ let r=list[0]; list.forEach(x=>{ if(x<=v) r=x }); return r }   // off-rack weights round down
+function upFrom(ex,w){ return rackFor(ex).find(x=>x>w)??null }
+function downFrom(ex,w){ return rackFor(ex).filter(x=>x<w).pop()??null }
+const bigJump=(w,nw)=>w>0&&nw>w*1.5;
+const wt=w=>w?w+" lb":"BW", wtSay=w=>w?w+" pounds":"bodyweight";
+const reps=ex=>ex.r[0]===ex.r[1]?""+ex.r[0]:ex.r[0]+"–"+ex.r[1], repsSay=ex=>ex.r[0]===ex.r[1]?""+ex.r[0]:ex.r[0]+" to "+ex.r[1];
+function wOf(ex){ return snap(S.weights[keyOf(ex)]??ex.w,rackFor(ex)) }
+function setW(ex,v){ S.weights[keyOf(ex)]=snap(+v,rackFor(ex)); save() }
+
+/* ---------------- Programs ---------------- */
+// Workout Tracker day -> coach day. "A1"/"A2" tags become a superset, everything else runs as straight sets.
+function trackerDay(d){
+  const blocks=[], groups={};
+  (d.ex||[]).forEach(e=>{
+    const lo=+e.lo||8, hi=Math.max(lo,+e.hi||lo), wts=(e.wts||[]).map(Number).filter(x=>x>=0);
+    const ex={id:"t:"+e.id,n:String(e.name||"Exercise"),r:[lo,hi],sets:clamp(+e.sets||3,1,10),w:wts[0]??0,bw:wts.includes(0),
+      c:[e.note?String(e.note).replace(/[.\s]+$/,"")+".":"",e.unit?"Reps are "+e.unit+".":""].filter(Boolean).join(" ")};
+    const g=/^([A-Za-z]+)\d+$/.exec(e.ss||"");
+    if(g&&groups[g[1]]) groups[g[1]].push(ex);
+    else { const b=[ex]; blocks.push(b); if(g) groups[g[1]]=b }
+  });
+  return {id:"t:"+d.key,name:(d.label||"Day")+" · "+(d.title||"Workout"),wd:d.wd??null,rest:+d.rest||60,pairs:blocks};
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function wOf(ex){ return S.weights[ex.n] ?? clamp(ex.w,S.settings.minW,S.settings.maxW) }
-function setW(name,v){ S.weights[name]=clamp(Math.round(v),S.settings.minW,S.settings.maxW); save() }
-function nextDayId(){ const i=PROGRAM.findIndex(d=>d.id===S.lastDay); return PROGRAM[(i+1)%PROGRAM.length].id }
+const trackerProgram=()=>(S.trackerDays||[]).map(trackerDay).filter(d=>d.pairs.length);
+const onTracker=()=>S.settings.program==="tracker"&&trackerProgram().length>0;
+const program=()=>onTracker()?trackerProgram():PROGRAM;
+const allDays=()=>[...PROGRAM,...trackerProgram()];
+const findDay=id=>allDays().find(d=>d.id===id);
+const setsOf=ex=>ex.sets||S.settings.sets;
+function nextDayId(){
+  const p=program();
+  if(onTracker()){ const t=new Date().getDay(); for(let i=0;i<7;i++){ const d=p.find(x=>x.wd===(t+i)%7); if(d) return d.id } }
+  const i=p.findIndex(d=>d.id===(onTracker()?S.lastTracker:S.lastDay)); return p[(i+1)%p.length].id;
+}
+function pickedDay(){ return program().find(d=>d.id===selDay)||findDay(nextDayId()) }
+
+/* ---------------- Workout Tracker import ---------------- */
+function readTracker(){ try{ const d=JSON.parse(localStorage.getItem(TRACKER)); return isTracker(d)?d:null }catch(e){ return null } }
+const isTracker=d=>!!d&&Array.isArray(d.days)&&d.days.length>0&&!Array.isArray(d.history);
+const isCoach=d=>!!d&&typeof d==="object"&&!Array.isArray(d)&&Array.isArray(d.history)&&!!d.settings&&typeof d.settings==="object";
+const trackerSessions=d=>Object.entries(d.sessions||{}).filter(([,v])=>v&&Array.isArray(v.sets)&&v.sets.length);
+const localKey=t=>{ const d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") };
+// Returns a new coach state with the tracker data merged in. Never edits S or the tracker's own storage.
+function mergeTracker(d){
+  const out=JSON.parse(JSON.stringify(snapshot()));
+  const exs={}, days={};
+  d.days.forEach(x=>{ days[x.key]=trackerDay(x); (x.ex||[]).forEach(e=>exs[e.id]=e) });
+  const old=out.history.filter(h=>h.src!=="tracker"), kept=out.history.filter(h=>h.src==="tracker"), fresh=[], seen=new Set();
+  trackerSessions(d).forEach(([k,v])=>{
+    const base=k.split("#")[0], ts=v.sets.map(x=>+x.ts).filter(Boolean).sort((a,b)=>a-b);
+    const at=ts.length&&localKey(ts[0])===base?new Date(ts[0]):new Date(base+"T12:00:00");
+    if(isNaN(at)) return;
+    seen.add(k);
+    fresh.push({date:at.toISOString(),day:(days[v.day]||{name:"Workout"}).name,mins:ts.length>1?Math.round((ts[ts.length-1]-ts[0])/60000):null,early:false,src:"tracker",srcKey:k,
+      sets:v.sets.map(x=>{ const e=exs[x.exId]; return {ex:String((e&&e.name)||x.exName||x.exId),id:"t:"+x.exId,w:+x.weight||0,reps:+x.reps||0,target:e?[+e.lo,+e.hi]:null} })});
+  });
+  // a session already copied but since erased in the tracker is kept here
+  out.history=[...old,...fresh,...kept.filter(h=>!seen.has(h.srcKey))].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  out.trackerDays=d.days;
+  out.body=Object.assign({},out.body,d.weights||{});
+  if(d.weighDay!=null) out.weighDay=d.weighDay;
+  const rack=cleanRack(d.dumbbells);
+  if(!out.imported&&rack.length) out.settings.rack=rack;
+  // carry on from the last weight used, unless the coach already has a newer workout for that exercise
+  Object.values(days).forEach(day=>day.pairs.flat().forEach(ex=>{
+    const h=out.history.find(h=>h.sets.some(x=>x.id===ex.id)); if(!h||h.src!=="tracker") return;
+    const ls=h.sets.filter(x=>x.id===ex.id), list=rackFor(ex,out.settings.rack), w=ls[0].w, up=list.find(x=>x>w);
+    const earned=ls.length>=ex.sets&&ls.every(x=>x.reps>=ex.r[1]&&x.w===w);
+    out.weights[ex.id]=earned&&up&&!bigJump(w,up)?up:snap(w,list);
+  }));
+  out.imported=new Date().toISOString(); out.importLater=false;
+  return out;
+}
+// Back up the current data, then swap in the new state. Nothing changes if storage refuses either write.
+function replaceState(next,msg){
+  if(S.session) return toast("Finish or end your workout first");
+  const before=JSON.stringify(snapshot());
+  try{ localStorage.setItem(BACKUP,before); localStorage.setItem(KEY,JSON.stringify(next)) }
+  catch(e){ try{ localStorage.setItem(KEY,before) }catch(_){} return toast("Not enough storage. Nothing was changed.") }
+  try{ sessionStorage.setItem("dbcoach.msg",msg) }catch(e){}
+  location.reload();
+}
+function importTracker(d){
+  const n=trackerSessions(d).length, b=Object.keys(d.weights||{}).length;
+  replaceState(mergeTracker(d),`Brought over ${n} workout${n===1?"":"s"}, ${b} weigh-in${b===1?"":"s"} and your program`);
+}
 function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("on"),2200) }
 
 /* ---------------- Speech out ---------------- */
@@ -358,17 +471,19 @@ function handleCommand(raw){
 
 /* ---------------- Workout engine ---------------- */
 function buildSteps(day){
-  const st=S.settings, steps=[];
+  const st=S.settings, steps=[], round=day.rest??st.restRound, between=day.rest??st.restBlock;
   day.pairs.forEach((pair,pi)=>{
-    for(let s=1;s<=st.sets;s++){
-      steps.push({type:"set",ex:pair[0],set:s,pair:pi});
-      if(st.restPair>0) steps.push({type:"rest",secs:st.restPair,label:"Switch to "+pair[1].n});
-      steps.push({type:"set",ex:pair[1],set:s,pair:pi});
-      const last=s===st.sets, lastPair=pi===day.pairs.length-1;
-      if(last){ steps.push({type:"rate",ex:pair[0],pair:pi}); steps.push({type:"rate",ex:pair[1],pair:pi}) }
+    const rounds=Math.max(...pair.map(setsOf)), lastPair=pi===day.pairs.length-1;
+    for(let s=1;s<=rounds;s++){
+      pair.filter(ex=>s<=setsOf(ex)).forEach((ex,i)=>{
+        if(i&&st.restPair>0) steps.push({type:"rest",secs:st.restPair,label:"Switch to "+ex.n});
+        steps.push({type:"set",ex,set:s,pair:pi});
+      });
+      const last=s===rounds;
+      if(last) pair.forEach(ex=>steps.push({type:"rate",ex,pair:pi}));
       if(!(last&&lastPair)){
-        const secs=last?st.restBlock:st.restRound;
-        if(secs>0) steps.push({type:"rest",secs,label:last?"Rest. Next pair coming up":"Rest before round "+(s+1)});
+        const secs=last?between:round;
+        if(secs>0) steps.push({type:"rest",secs,label:last?(day.rest?"Rest. Next exercise coming up":"Rest. Next pair coming up"):"Rest before "+(pair.length>1?"round ":"set ")+(s+1)});
       }
     }
   });
@@ -379,7 +494,7 @@ const isWork=t=>t==="set"||t==="calib";
 function calibTarget(ex){ return Math.round((ex.r[0]+ex.r[1])/2) }
 function startCalib(){
   keepAwake(true);
-  const day=PROGRAM.find(d=>d.id===(selDay||nextDayId()));
+  const day=pickedDay();
   const steps=[]; day.pairs.forEach((p,pi)=>p.forEach(ex=>steps.push({type:"calib",ex,pair:pi,tries:1})));
   S.session={mode:"calib",day,steps,i:0,paused:false,left:0,log:[],ratings:{},found:{},start:Date.now()};
   $("pick").classList.add("hide"); $("summary").classList.add("hide"); $("live").classList.remove("hide");
@@ -388,19 +503,19 @@ function startCalib(){
 }
 function rate(r){
   const s=S.session, st=cur(); if(!st) return;
-  if(st.type==="rate"){ s.ratings[st.ex.n]=r; s.i++; return enterStep(true) }
+  if(st.type==="rate"){ s.ratings[keyOf(st.ex)]=r; s.i++; return enterStep(true) }
   if(st.type!=="calib") return;
-  const ex=st.ex, w=wOf(ex), step=S.settings.step, lo=S.settings.minW, hi=S.settings.maxW;
-  const rest=S.settings.restRound||60;
-  const retry=nw=>{ setW(ex.n,nw); s.steps.splice(s.i+1,0,{type:"rest",secs:rest,label:"Rest, then try "+ex.n+" at "+nw+" pounds"},{type:"calib",ex,pair:st.pair,tries:st.tries+1}); s.i++; enterStep(true) };
-  const lock=(note)=>{ s.found[ex.n]={w:wOf(ex),note}; s.log.push({ex:ex.n,w:wOf(ex),reps:calibTarget(ex),target:ex.r,calib:r});
+  const ex=st.ex, w=wOf(ex), up=upFrom(ex,w), down=downFrom(ex,w);
+  const rest=s.day.rest||S.settings.restRound||60;
+  const retry=nw=>{ setW(ex,nw); s.steps.splice(s.i+1,0,{type:"rest",secs:rest,label:"Rest, then try "+ex.n+" at "+wtSay(nw)},{type:"calib",ex,pair:st.pair,tries:st.tries+1}); s.i++; enterStep(true) };
+  const lock=(note)=>{ s.found[keyOf(ex)]={n:ex.n,w:wOf(ex),note}; s.log.push({ex:ex.n,id:ex.id,w:wOf(ex),reps:calibTarget(ex),target:ex.r,calib:r});
     const more=s.steps.slice(s.i+1).some(x=>x.type==="calib");
-    if(more) s.steps.splice(s.i+1,0,{type:"rest",secs:rest,label:"Saved "+wOf(ex)+" pounds for "+ex.n+". Rest"});
+    if(more) s.steps.splice(s.i+1,0,{type:"rest",secs:rest,label:"Saved "+wtSay(wOf(ex))+" for "+ex.n+". Rest"});
     s.i++; enterStep(true) };
   if(r==="good") return lock("");
   if(st.tries>=4) return lock(r==="easy"?"still easy after 4 tries, raise next time":"still hard after 4 tries, keep it light");
-  if(r==="easy"){ if(w+step>hi) return lock("easy at your heaviest dumbbell, slow the reps down"); return retry(w+step) }
-  if(r==="hard"){ if(w-step<lo) return lock("hard at your lightest dumbbell, do fewer reps or a simpler version"); return retry(w-step) }
+  if(r==="easy"){ if(up===null) return lock("easy at your heaviest dumbbell, slow the reps down"); return retry(up) }
+  if(r==="hard"){ if(down===null) return lock("hard at your lightest dumbbell, do fewer reps or a simpler version"); return retry(down) }
 }
 const cur=()=>S.session&&S.session.steps[S.session.i];
 let wakeLock=null;
@@ -408,10 +523,10 @@ async function keepAwake(on){ try{ if(on&&"wakeLock" in navigator){ wakeLock=awa
 document.addEventListener("visibilitychange",()=>{ if(S.session&&document.visibilityState==="visible") keepAwake(true) });
 function startWorkout(){
   keepAwake(true);
-  const day=PROGRAM.find(d=>d.id===(selDay||nextDayId()));
+  const day=pickedDay();
   S.session={mode:"workout",day,steps:buildSteps(day),i:0,paused:false,left:0,log:[],ratings:{},start:Date.now()};
   $("pick").classList.add("hide"); $("summary").classList.add("hide"); $("live").classList.remove("hide");
-  say("Starting "+day.name.replace("·","")+". "+day.pairs.length+" supersets, "+S.settings.sets+" rounds each.");
+  say("Starting "+day.name.replace("·","")+". "+(day.rest?day.pairs.flat().length+" exercises.":day.pairs.length+" supersets, "+S.settings.sets+" rounds each."));
   setTimeout(()=>enterStep(true),2500);
 }
 function enterStep(speak=true){
@@ -419,8 +534,8 @@ function enterStep(speak=true){
   clearInterval(timer);
   if(st.type==="rest"){ S.session.left=st.secs; tick(); timer=setInterval(()=>{ if(!S.session.paused){ S.session.left--; tick() } },1000); if(speak) say(st.label+". "+st.secs+" seconds.") }
   else if(st.type==="rate"){ if(speak) say("How did "+st.ex.n+" feel overall? Easy, good, or hard?") }
-  else if(st.type==="calib"){ if(speak) say((st.tries>1?"Try again. ":"")+st.ex.n+". "+wOf(st.ex)+" pounds, "+calibTarget(st.ex)+" reps. "+(st.tries>1?"":st.ex.c+" ")+"Then tell me easy, good, or hard.") }
-  else if(speak){ const w=wOf(st.ex); say(st.ex.n+". Set "+st.set+" of "+S.settings.sets+". "+w+" pounds, "+st.ex.r[0]+" to "+st.ex.r[1]+" reps. "+st.ex.c+" Say done when finished.") }
+  else if(st.type==="calib"){ if(speak) say((st.tries>1?"Try again. ":"")+st.ex.n+". "+wtSay(wOf(st.ex))+", "+calibTarget(st.ex)+" reps. "+(st.tries>1?"":st.ex.c+" ")+"Then tell me easy, good, or hard.") }
+  else if(speak){ const w=wOf(st.ex); say(st.ex.n+". Set "+st.set+" of "+setsOf(st.ex)+". "+wtSay(w)+", "+repsSay(st.ex)+" reps. "+st.ex.c+" Say done when finished.") }
   render();
 }
 function tick(){
@@ -433,42 +548,43 @@ function tick(){
 function completeSet(reps){
   const st=cur(); if(!st||st.type!=="set") return;
   const v=reps??(+$("repsIn").value||st.ex.r[1]);
-  S.session.log.push({ex:st.ex.n,w:wOf(st.ex),reps:v,target:st.ex.r});
+  S.session.log.push({ex:st.ex.n,id:st.ex.id,w:wOf(st.ex),reps:v,target:st.ex.r});
   S.session.i++; $("repsIn").value=""; enterStep(true);
 }
 function skip(){ if(!S.session) return; S.session.i++; enterStep(true) }
 function addTime(n){ const st=cur(); if(st&&st.type==="rest"){ S.session.left+=n; say("Added "+n+" seconds"); render() } }
 function pause(p){ if(!S.session) return; S.session.paused=p; say(p?"Paused. Say resume when ready.":"Resuming."); render() }
-function bumpW(dir){ const st=cur(); const ex=st&&(isWork(st.type)||st.type==="rate")?st.ex:nextSetStep()?.ex; if(!ex) return; setW(ex.n,wOf(ex)+dir*S.settings.step); say(ex.n+", "+wOf(ex)+" pounds"); render() }
+function bumpW(dir){ const st=cur(); const ex=st&&(isWork(st.type)||st.type==="rate")?st.ex:nextSetStep()?.ex; if(!ex) return; const nw=dir>0?upFrom(ex,wOf(ex)):downFrom(ex,wOf(ex)); if(nw===null) return say("That's your "+(dir>0?"heaviest":"lightest")+" dumbbell."); setW(ex,nw); say(ex.n+", "+wtSay(nw)); render() }
 function nextSetStep(){ const s=S.session; for(let i=s.i+1;i<s.steps.length;i++) if(isWork(s.steps[i].type)) return s.steps[i]; return null }
-function sayNext(){ const n=nextSetStep(); say(n?"Next: "+n.ex.n+", "+wOf(n.ex)+" pounds"+(n.set?", set "+n.set:""):"This is the last set.") }
+function sayNext(){ const n=nextSetStep(); say(n?"Next: "+n.ex.n+", "+wtSay(wOf(n.ex))+(n.set?", set "+n.set:""):"This is the last set.") }
 function endWorkout(early){ if(!S.session) return; if(early) say("Ending workout."); finish(early) }
 function finish(early=false){
   clearInterval(timer); keepAwake(false);
   const s=S.session; if(!s) return;
   const tips=[];
   if(s.mode==="calib"){
-    const rows=Object.entries(s.found);
+    const rows=Object.values(s.found);
     if(rows.length) S.history.unshift({date:new Date().toISOString(),day:"Weight finder · "+s.day.name.split("·")[1].trim(),mins:Math.round((Date.now()-s.start)/60000),early,sets:s.log});
     save(); S.session=null; selDay=null;
     $("live").classList.add("hide"); $("pick").classList.remove("hide");
     const sum=$("summary"); sum.classList.remove("hide");
-    sum.innerHTML="<b>Your working weights</b>"+(rows.length?"<table>"+rows.map(([n,f])=>`<tr><td>${n}</td><td>${f.w} lb</td><td class="mut">${f.note}</td></tr>`).join("")+"</table><p class=\"mut\">Saved. These are now used in your workouts.</p>":"<p class=\"mut\">No weights saved.</p>");
+    sum.innerHTML="<b>Your working weights</b>"+(rows.length?"<table>"+rows.map(f=>`<tr><td>${esc(f.n)}</td><td>${wt(f.w)}</td><td class="mut">${f.note}</td></tr>`).join("")+"</table><p class=\"mut\">Saved. These are now used in your workouts.</p>":"<p class=\"mut\">No weights saved.</p>");
     say(rows.length?"Done. I saved "+rows.length+" working weights. You're ready to train.":"Weight finder ended.");
     renderPick(); renderLog(); return;
   }
   if(s.log.length){
     S.history.unshift({date:new Date().toISOString(),day:s.day.name,mins:Math.round((Date.now()-s.start)/60000),early,sets:s.log});
-    if(!early) S.lastDay=s.day.id;
-    // progression: all sets of an exercise at top of range -> suggest +step, capped at maxW
-    const by={}; s.log.forEach(l=>(by[l.ex]=by[l.ex]||[]).push(l));
-    Object.entries(by).forEach(([ex,ls])=>{
-      const r=s.ratings[ex], w=ls[0].w, full=ls.length>=S.settings.sets;
-      const allTop=full&&ls.every(l=>l.reps>=l.target[1]), allMin=ls.every(l=>l.reps>=l.target[0]), missed=ls.some(l=>l.reps<l.target[0]);
+    if(!early){ if(s.day.rest) S.lastTracker=s.day.id; else S.lastDay=s.day.id }
+    // progression: all sets of an exercise at top of range -> next dumbbell up on the rack
+    s.day.pairs.flat().forEach(ex=>{
+      const ls=s.log.filter(l=>(l.id||l.ex)===keyOf(ex)); if(!ls.length) return;
+      const r=s.ratings[keyOf(ex)], w=Math.min(...ls.map(l=>l.w)), up=upFrom(ex,w), down=downFrom(ex,w), full=ls.length>=setsOf(ex);
+      const allTop=full&&ls.every(l=>l.reps>=l.target[1]), allMin=ls.every(l=>l.reps>=l.target[0]), missed=!allMin;
       if(full&&(allTop||(r==="easy"&&allMin))){
-        if(w+S.settings.step<=S.settings.maxW){ setW(ex,w+S.settings.step); tips.push(ex+": raised to "+(w+S.settings.step)+" lb next time") }
-        else tips.push(ex+": already at your heaviest dumbbell. Slow the lowering to 3 seconds or add a round")
-      } else if(r==="hard"&&missed&&w-S.settings.step>=S.settings.minW){ setW(ex,w-S.settings.step); tips.push(ex+": lowered to "+(w-S.settings.step)+" lb so you can hit the reps with good form") }
+        if(up===null) tips.push(ex.n+": already at your heaviest dumbbell. Slow the lowering to 3 seconds or add a round");
+        else if(bigJump(w,up)&&r!=="easy") tips.push(ex.n+": staying at "+wt(w)+". Your next dumbbell is "+wt(up)+", a big jump. Rate it Easy when you're ready to try it");
+        else { setW(ex,up); tips.push(ex.n+": raised to "+wt(up)+" next time") }
+      } else if(r==="hard"&&missed&&down!==null){ setW(ex,down); tips.push(ex.n+": lowered to "+wt(down)+" so you can hit the reps with good form") }
     });
     S.history[0].ratings=s.ratings;
     save();
@@ -476,8 +592,8 @@ function finish(early=false){
   S.session=null; selDay=null;
   $("live").classList.add("hide"); $("pick").classList.remove("hide");
   const sum=$("summary"); sum.classList.remove("hide");
-  sum.innerHTML=`<b>${early?"Workout ended":"Workout complete"}</b><p class="mut">${s.log.length} sets logged.</p>`+(tips.length?"<ul>"+tips.map(t=>"<li>"+t+"</li>").join("")+"</ul>":"");
-  if(!early) say("Workout complete. Great job."+(tips.length?" I've adjusted the weight on "+tips.filter(t=>/raised|lowered/.test(t)).length+" exercises for next time.":""));
+  sum.innerHTML=`<b>${early?"Workout ended":"Workout complete"}</b><p class="mut">${s.log.length} sets logged.</p>`+(tips.length?"<ul>"+tips.map(t=>"<li>"+esc(t)+"</li>").join("")+"</ul>":"");
+  if(!early) say("Workout complete. Great job."+(tips.length?" I've adjusted the weight on "+tips.filter(t=>/: (raised|lowered) to /.test(t)).length+" exercises for next time.":""));
   renderPick(); renderLog();
 }
 function render(){
@@ -490,12 +606,12 @@ function render(){
   const t=st.type, isSet=t==="set", onEx=t!=="rest", ex=onEx?st.ex:(nextSetStep()||{}).ex;
   $("repRow").classList.toggle("hide",!isSet);
   $("rateRow").classList.toggle("hide",!(t==="rate"||t==="calib"));
-  $("phase").textContent=isSet?"Superset "+(st.pair+1)+" · Round "+st.set+" of "+S.settings.sets:t==="rate"?"Rate this exercise":t==="calib"?"Test set "+st.tries+" of up to 4":"REST · up next";
+  $("phase").textContent=isSet?(s.day.pairs[st.pair].length>1?"Superset ":"Exercise ")+(st.pair+1)+(s.day.pairs[st.pair].length>1?" · Round ":" · Set ")+st.set+" of "+setsOf(st.ex):t==="rate"?"Rate this exercise":t==="calib"?"Test set "+st.tries+" of up to 4":"REST · up next";
   $("exName").textContent=ex?ex.n:"";
   $("exCue").textContent=t==="rate"?"Easy: 4+ reps left on the last round. Good: 1–3 left. Hard: couldn't hit the reps.":t==="calib"?ex.c+" Then rate it below.":isSet&&ex?ex.c:st.label;
-  $("exW").textContent=ex?wOf(ex)+" lb":"";
+  $("exW").textContent=ex?wt(wOf(ex)):"";
   $("bigLabel").textContent=t==="rest"?"Rest":t==="rate"?"Reps":"Target reps";
-  $("bigVal").textContent=t==="rest"?Math.floor(s.left/60)+":"+String(s.left%60).padStart(2,"0"):t==="calib"?String(calibTarget(ex)):ex.r[0]+"–"+ex.r[1];
+  $("bigVal").textContent=t==="rest"?Math.floor(s.left/60)+":"+String(s.left%60).padStart(2,"0"):t==="calib"?String(calibTarget(ex)):reps(ex);
   $("doneBtn").textContent="Done (“done”)";
 }
 $("startBtn").onclick=startWorkout;
@@ -511,29 +627,56 @@ $("wDown").onclick=()=>bumpW(-1);
 
 /* ---------------- Views ---------------- */
 function renderPick(){
-  const nd=nextDayId(); selDay=selDay||nd;
-  $("suggest").textContent="Up next in rotation: "+PROGRAM.find(d=>d.id===nd).name;
-  $("dayBtns").innerHTML=PROGRAM.map(d=>`<button class="b day ${d.id===selDay?"sel":""}" data-d="${d.id}"><b>${d.name.split("·")[0]}</b><br><span class="mut">${d.name.split("·")[1]}</span></button>`).join("");
+  const p=program(), nd=nextDayId(); if(!p.some(d=>d.id===selDay)) selDay=nd;
+  const next=findDay(nd), today=onTracker()&&next.wd===new Date().getDay();
+  $("suggest").textContent=(!onTracker()||next.wd==null?"Up next in rotation: ":today?"Scheduled today: ":"Next scheduled: ")+next.name;
+  $("progRow").classList.toggle("hide",!trackerProgram().length);
+  $("progSel").innerHTML=`<option value="split">DB Coach split</option><option value="tracker">Workout Tracker program</option>`;
+  $("progSel").value=onTracker()?"tracker":"split";
+  $("dayBtns").innerHTML=p.map(d=>`<button class="b day ${d.id===selDay?"sel":""}" data-d="${esc(d.id)}"><b>${esc(d.name.split("·")[0])}</b><br><span class="mut">${esc(d.name.split("·").slice(1).join("·"))}</span></button>`).join("");
   $("dayBtns").querySelectorAll("button").forEach(b=>b.onclick=()=>{selDay=b.dataset.d;renderPick()});
 }
+$("progSel").onchange=e=>{ S.settings.program=e.target.value; selDay=null; save(); renderPick() };
 function renderPlan(){
-  $("planList").innerHTML=PROGRAM.map(d=>`<div class="card"><b>${d.name}</b><table><tr><th>Superset</th><th>Exercise</th><th>Reps</th><th>Weight (lb)</th></tr>`+
-    d.pairs.map((p,pi)=>p.map((ex,ei)=>`<tr><td>${pi+1}${"AB"[ei]}</td><td>${ex.n}</td><td>${ex.r[0]}–${ex.r[1]}</td><td><input type="number" step="${S.settings.step}" min="${S.settings.minW}" max="${S.settings.maxW}" value="${wOf(ex)}" data-ex="${ex.n}"></td></tr>`).join("")).join("")+
-    `</table><div class="mut" style="margin-top:6px">${S.settings.sets} rounds · ${S.settings.restPair}s transition · ${S.settings.restRound}s rest per round · ${S.settings.restBlock}s between pairs</div></div>`).join("");
-  $("planList").querySelectorAll("input").forEach(i=>i.onchange=()=>{setW(i.dataset.ex,+i.value); i.value=S.weights[i.dataset.ex]; toast("Saved")});
+  const st=S.settings, tr=onTracker(), exs={};
+  $("planTracker").classList.toggle("hide",!tr); $("planSplit").classList.toggle("hide",tr);
+  $("planList").innerHTML=program().map(d=>`<div class="card"><b>${esc(d.name)}</b><table><tr><th>${tr?"#":"Superset"}</th><th>Exercise</th><th>${tr?"Sets × reps":"Reps"}</th><th>Weight</th></tr>`+
+    d.pairs.map((p,pi)=>p.map((ex,ei)=>{ exs[keyOf(ex)]=ex; const w=wOf(ex);
+      return `<tr><td>${pi+1}${p.length>1?"ABCDEFGH"[ei]||"":""}</td><td>${esc(ex.n)}</td><td style="white-space:nowrap">${tr?setsOf(ex)+" × ":""}${reps(ex)}</td><td><select data-ex="${esc(keyOf(ex))}">${rackFor(ex).map(x=>`<option value="${x}" ${x===w?"selected":""}>${wt(x)}</option>`).join("")}</select></td></tr>` }).join("")).join("")+
+    `</table><div class="mut" style="margin-top:6px">${tr?d.rest+"s rest between sets":`${st.sets} rounds · ${st.restPair}s transition · ${st.restRound}s rest per round · ${st.restBlock}s between pairs`}</div></div>`).join("");
+  $("planList").querySelectorAll("select").forEach(i=>i.onchange=()=>{ setW(exs[i.dataset.ex],+i.value); renderPlan(); toast("Saved") });
 }
 function renderLog(){
+  const t=readTracker(), undo=localStorage.getItem(BACKUP);
+  $("trackerCard").classList.toggle("hide",!t&&!undo&&!S.imported);
+  $("trackerBtn").classList.toggle("hide",!t); $("undoBtn").classList.toggle("hide",!undo);
+  $("trackerBtn").textContent=S.imported?"Update from Workout Tracker":"Bring over Workout Tracker data";
+  const bd=Object.keys(S.body).sort(), last=bd[bd.length-1];
+  $("trackerInfo").textContent=(S.imported?"Last brought over "+new Date(S.imported).toLocaleString()+". ":"")+(last?`${bd.length} weigh-in${bd.length===1?"":"s"} saved, latest ${S.body[last]} lb on ${last}. `:"")+"Workout Tracker itself is never changed.";
   if(!S.history.length){ $("logList").innerHTML='<div class="card mut">No workouts yet.</div>'; return }
-  $("logList").innerHTML=S.history.slice(0,50).map(h=>`<div class="card"><div class="row"><b>${h.day}</b><span class="sp"></span><span class="mut">${new Date(h.date).toLocaleString()} · ${h.mins} min${h.early?" · ended early":""}</span></div><table>`+
-    h.sets.map(s=>`<tr><td>${s.ex}</td><td>${s.w} lb</td><td>${s.reps} reps</td></tr>`).join("")+"</table></div>").join("");
+  $("logList").innerHTML=S.history.slice(0,50).map(h=>`<div class="card"><div class="row"><b>${esc(h.day)}</b><span class="sp"></span><span class="mut">${esc(new Date(h.date).toLocaleString())}${h.mins==null?"":" · "+esc(h.mins)+" min"}${h.early?" · ended early":""}${h.src==="tracker"?" · from Workout Tracker":""}</span></div><table>`+
+    h.sets.map(s=>`<tr><td>${esc(s.ex)}</td><td>${esc(wt(s.w))}</td><td>${esc(s.reps)} reps</td></tr>`).join("")+"</table></div>").join("")+(S.history.length>50?`<div class="card mut">Showing the latest 50 of ${S.history.length} workouts. All of them are saved and exported.</div>`:"");
 }
+function renderImportCard(){
+  const t=readTracker(), show=!!t&&!S.imported&&!S.importLater;
+  $("importCard").classList.toggle("hide",!show); if(!show) return;
+  const n=trackerSessions(t).length, b=Object.keys(t.weights||{}).length;
+  $("importInfo").textContent=`Found ${n} workout${n===1?"":"s"}, ${b} weigh-in${b===1?"":"s"} and your ${t.days.length}-day program on this device. This makes a copy. Workout Tracker keeps everything, and your DB Coach data is backed up first.`;
+}
+$("importGo").onclick=$("trackerBtn").onclick=()=>{ const t=readTracker(); t?importTracker(t):toast("No Workout Tracker data on this device") };
+$("importNo").onclick=()=>{ S.importLater=true; save(); renderImportCard(); toast("You can do this later from the History tab") };
+$("undoBtn").onclick=()=>{
+  if(S.session) return toast("Finish or end your workout first");
+  if(!confirm("Go back to your DB Coach data from just before the last import? Any DB Coach workouts logged since then will be lost.")) return;
+  localStorage.setItem(KEY,localStorage.getItem(BACKUP)); localStorage.removeItem(BACKUP); location.reload();
+};
 const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let alDaysSel=[1,2,4,5];
 function renderAlarms(){
-  $("alDay").innerHTML='<option value="">Next day in rotation</option>'+PROGRAM.map(d=>`<option value="${d.id}">${d.name}</option>`).join("");
+  $("alDay").innerHTML='<option value="">Next day in rotation</option>'+allDays().map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
   $("alDays").innerHTML=DN.map((n,i)=>`<label class="mut"><input type="checkbox" data-i="${i}" ${alDaysSel.includes(i)?"checked":""}> ${n}</label>`).join(" ");
   $("alDays").querySelectorAll("input").forEach(c=>c.onchange=()=>{alDaysSel=[...$("alDays").querySelectorAll("input:checked")].map(x=>+x.dataset.i)});
-  $("alList").innerHTML=S.alarms.length?S.alarms.map(a=>`<tr><td>${a.time}</td><td>${a.days.map(d=>DN[d]).join(" ")}</td><td>${a.day?PROGRAM.find(d=>d.id===a.day).name:"Next in rotation"}</td><td><button class="b d" data-del="${a.id}">Delete</button></td></tr>`).join(""):'<tr><td colspan="4" class="mut">No alarms set.</td></tr>';
+  $("alList").innerHTML=S.alarms.length?S.alarms.map(a=>`<tr><td>${esc(a.time)}</td><td>${a.days.map(d=>DN[d]).join(" ")}</td><td>${a.day?esc((findDay(a.day)||{name:"Next in rotation"}).name):"Next in rotation"}</td><td><button class="b d" data-del="${esc(a.id)}">Delete</button></td></tr>`).join(""):'<tr><td colspan="4" class="mut">No alarms set.</td></tr>';
   $("alList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.alarms=S.alarms.filter(a=>a.id!==b.dataset.del);save();renderAlarms()});
 }
 $("alAdd").onclick=()=>{ if(!alDaysSel.length) return toast("Pick at least one day"); S.alarms.push({id:String(Date.now()),time:$("alTime").value,days:alDaysSel.slice(),day:$("alDay").value,last:""}); save(); renderAlarms(); toast("Alarm saved") };
@@ -543,7 +686,9 @@ function checkAlarms(){
   S.alarms.forEach(a=>{
     if(a.time===hm && a.days.includes(now.getDay()) && a.last!==stamp){
       a.last=stamp; save();
-      const day=PROGRAM.find(d=>d.id===(a.day||nextDayId()));
+      if(S.session) return;
+      const day=findDay(a.day)||findDay(nextDayId());
+      if(a.day){ S.settings.program=day.rest?"tracker":"split"; save() }
       selDay=day.id; renderPick(); show("train");
       [0,400,800,1600,2000,2400].forEach(t=>setTimeout(()=>beep(880,250),t));
       setTimeout(()=>say("Time to work out. Today is "+day.name.replace("·","")+". Say start when you're ready."),2800);
@@ -557,6 +702,8 @@ setInterval(checkAlarms,15000);
 function renderSettings(){
   document.querySelectorAll("[data-s]").forEach(i=>{ const k=i.dataset.s; if(i.type==="checkbox") i.checked=!!S.settings[k]; else i.value=S.settings[k];
     i.onchange=()=>{ S.settings[k]=i.type==="checkbox"?i.checked:+i.value; save(); toast("Saved") } });
+  $("rackIn").value=S.settings.rack.join(", ");
+  $("rackIn").onchange=e=>{ const r=cleanRack(e.target.value.split(/[,\s]+/)); if(r.length){ S.settings.rack=r; save(); toast("Dumbbells saved") } else toast("Enter at least one weight"); e.target.value=S.settings.rack.join(", ") };
   $("voiceSel").onchange=e=>{S.settings.voice=e.target.value.replace(/ ★$/,"");save();say("This is how I'll sound during your workout.")};
 }
 $("micTest").onclick=async()=>{
@@ -572,16 +719,22 @@ $("micTest").onclick=async()=>{
   $("micList").innerHTML=out.map(x=>"<li>"+x.replace(/</g,"&lt;")+"</li>").join("");
 };
 $("testVoice").onclick=()=>say("Goblet squat. Set 1 of 3. 25 pounds, 12 to 15 reps.");
-$("resetBtn").onclick=()=>{ if(confirm("Erase all weights, history, alarms and settings?")){ localStorage.removeItem(KEY); location.reload() } };
-$("exportBtn").onclick=()=>{ const b=new Blob([localStorage.getItem(KEY)||"{}"],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="dumbbell-coach-backup.json"; a.click() };
-$("importIn").onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(t=>{ JSON.parse(t); localStorage.setItem(KEY,t); location.reload() }).catch(()=>toast("Not a valid backup file")) };
+$("resetBtn").onclick=()=>{ if(confirm("Erase all weights, history, alarms and settings?")){ localStorage.removeItem(KEY); localStorage.removeItem(BACKUP); location.reload() } };
+$("exportBtn").onclick=()=>{ const b=new Blob([JSON.stringify(snapshot())],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="dumbbell-coach-backup.json"; a.click() };
+$("importIn").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  f.text().then(t=>{ const d=JSON.parse(t);
+    if(isTracker(d)) return importTracker(d);
+    if(!isCoach(d)) throw 0;
+    if(confirm(`Replace everything in DB Coach with this backup (${d.history.length} workouts)? You can undo this from the History tab.`)) replaceState(d,"Backup restored");
+  }).catch(()=>toast("Not a valid backup file")) };
 
 function show(v){ document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="v-"+v)); document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   if(v==="plan") renderPlan(); if(v==="alarms") renderAlarms(); if(v==="log") renderLog(); if(v==="settings") renderSettings() }
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.addEventListener("keydown",e=>{ if(!S.session||e.target.tagName==="INPUT") return; if(e.code==="Space"){e.preventDefault(); const t=cur().type; t==="set"?completeSet():t==="rest"?skip():null} if(e.key==="p") pause(!S.session.paused) });
-window.DBC={S,handleCommand,PROGRAM}; // for testing
-renderPick(); renderLog();
+window.DBC={S,handleCommand,PROGRAM,program,buildSteps,mergeTracker,wOf}; // for testing
+renderPick(); renderLog(); renderImportCard();
+try{ const m=sessionStorage.getItem("dbcoach.msg"); if(m){ sessionStorage.removeItem("dbcoach.msg"); toast(m) } }catch(e){}
 if("serviceWorker" in navigator && location.protocol!=="file:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
